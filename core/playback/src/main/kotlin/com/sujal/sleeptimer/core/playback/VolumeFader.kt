@@ -66,6 +66,8 @@ internal class VolumeFader(
                 val advanced = advanceFade(record, next, token, onRecord)
                 if (advanced.aborted) return advanced
                 record = checkNotNull(advanced.record)
+                // Nothing is pending once the lowest step is verified, so only this exact value may be restored.
+                if (next == record.minimumIndex) onRecord(record)
             }
             if (now >= deadline) {
                 diagnostics.record("fade_completed")
@@ -89,7 +91,7 @@ internal class VolumeFader(
             diagnostics.record("fade_aborted_observation_changed")
             return FadeOutcome(invalidated, FadeStatus.INTERRUPTED)
         }
-        val prepared = record.copy(lastWrittenIndex = next)
+        val prepared = record.copy(intendedIndex = next)
         // Persist original route/index and the intended write before touching the shared stream.
         onRecord(prepared)
         val changed = writeChecked(record, next, token, allowPlaying = true)
@@ -99,7 +101,7 @@ internal class VolumeFader(
             diagnostics.record("fade_aborted_write_or_readback")
             return FadeOutcome(aborted, FadeStatus.INTERRUPTED)
         }
-        return FadeOutcome(prepared)
+        return FadeOutcome(record.copy(lastWrittenIndex = next))
     }
 
     suspend fun restoreWhenQuiet(record: VolumeRecord, token: EffectToken): Boolean {
@@ -132,12 +134,16 @@ internal class VolumeFader(
 
     suspend fun rampCancellation(record: VolumeRecord, token: EffectToken): Boolean {
         if (!validRecord(record)) return false
+        // The saved step may or may not have reached the stream, so ramp from the value it really has.
+        val observed = backend.observe()
+        if (!matches(record, observed)) return false
+        val from = checkNotNull(observed.volume).index
         val started = clock.elapsedRealtime()
-        var current = record
+        var current = record.copy(lastWrittenIndex = from, intendedIndex = null)
         while (token.isValid() && clock.elapsedRealtime() < record.expiresElapsed) {
             currentCoroutineContext().ensureActive()
             val progress = ((clock.elapsedRealtime() - started).toDouble() / CANCELLATION_RAMP).coerceIn(0.0, 1.0)
-            val next = record.lastWrittenIndex + ((record.originalIndex - record.lastWrittenIndex) * progress).toInt()
+            val next = from + ((record.originalIndex - from) * progress).toInt()
             if (next != current.lastWrittenIndex) {
                 if (!writeChecked(current, next, token, allowPlaying = true)) return false
                 current = current.copy(lastWrittenIndex = next)
@@ -178,8 +184,8 @@ internal class VolumeFader(
 
     private fun matches(record: VolumeRecord, observation: PlaybackObservation): Boolean =
         observation.volume?.let { volume ->
-            !volume.fixed && volume.route == record.route && volume.index == record.lastWrittenIndex &&
-                record.originalIndex <= volume.maximum
+            !volume.fixed && volume.route == record.route && record.originalIndex <= volume.maximum &&
+                (volume.index == record.lastWrittenIndex || volume.index == record.intendedIndex)
         } == true
 
     @Suppress("TooGenericExceptionCaught") // OEM binder rejection is a failed write, never an upward correction.

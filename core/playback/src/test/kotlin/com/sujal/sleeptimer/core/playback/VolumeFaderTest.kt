@@ -37,7 +37,7 @@ class VolumeFaderTest {
     fun staleEffectCannotWriteEvenIfInvalidatedAfterPersistence() = runTest {
         val fixture = PlaybackFixture(testScheduler)
         fixture.coordinator.fade(fixture.run(FADE_DURATION), AppSettings(), fixture.token) { record ->
-            if (record != null && record.lastWrittenIndex < record.originalIndex) fixture.gate.invalidate()
+            if (record?.intendedIndex != null) fixture.gate.invalidate()
         }
 
         assertThat(fixture.backend.writes).isEmpty()
@@ -171,6 +171,46 @@ class VolumeFaderTest {
         fixture.backend.route = OutputRoute("different-output")
         assertThat(fixture.coordinator.recoverFade(fixture.record(), fixture.token, true)).isFalse()
         assertThat(fixture.backend.writes).isEmpty()
+    }
+
+    @Test
+    fun interruptionBetweenSavingAndApplyingAStepStillRecoversTheOriginalVolume() = runTest {
+        listOf(true, false).forEach { applied ->
+            val fixture = PlaybackFixture(testScheduler)
+            var saved: VolumeRecord? = null
+            if (applied) {
+                // The process dies after the write but before anything else is saved.
+                fixture.backend.volumeAction = { backend, index ->
+                    backend.volumeIndex = index
+                    fixture.gate.invalidate()
+                }
+            }
+            fixture.coordinator.fade(fixture.run(FADE_DURATION), AppSettings(), fixture.token) { record ->
+                saved = record
+                if (!applied && record?.intendedIndex != null) fixture.gate.invalidate()
+            }
+            assertThat(saved?.intendedIndex).isNotNull()
+            assertThat(fixture.backend.writes).hasSize(if (applied) 1 else 0)
+
+            fixture.backend.volumeAction = { backend, index -> backend.volumeIndex = index }
+            val recovered = fixture.coordinator.recoverFade(checkNotNull(saved), fixture.gate.next(), true)
+
+            assertThat(recovered).isTrue()
+            assertThat(fixture.backend.volumeIndex).isEqualTo(PlaybackFixture.ORIGINAL_VOLUME)
+        }
+    }
+
+    @Test
+    fun aUserVolumeChangeAfterTheFadeIsNeverOverwritten() = runTest {
+        val fixture = PlaybackFixture(testScheduler)
+        var saved: VolumeRecord? = null
+        fixture.coordinator.fade(fixture.run(FADE_DURATION), AppSettings(), fixture.token) { saved = it }
+        assertThat(saved?.intendedIndex).isNull()
+        fixture.backend.playing = false
+        fixture.backend.volumeIndex = PlaybackFixture.MINIMUM_VOLUME + 1
+
+        assertThat(fixture.coordinator.recoverFade(checkNotNull(saved), fixture.token, false)).isFalse()
+        assertThat(fixture.backend.volumeIndex).isEqualTo(PlaybackFixture.MINIMUM_VOLUME + 1)
     }
 
     @Test

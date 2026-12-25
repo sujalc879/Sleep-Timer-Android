@@ -58,6 +58,10 @@ enum class AlarmKind { FINAL_WINDOW, BACKUP }
 @Serializable
 data class OutputRoute(val identity: String)
 
+/**
+ * [lastWrittenIndex] was written and read back. [intendedIndex] is saved just before the next write, so after an
+ * interruption the stream can hold either value. Both belong to this fade; any other value is the user's.
+ */
 @Serializable
 data class VolumeRecord(
     val originalIndex: Int,
@@ -67,6 +71,7 @@ data class VolumeRecord(
     val capturedElapsed: Long,
     val expiresElapsed: Long,
     val restoreAllowed: Boolean = true,
+    val intendedIndex: Int? = null,
 )
 
 @Serializable

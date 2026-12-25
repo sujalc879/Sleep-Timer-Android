@@ -38,6 +38,7 @@ internal object SnapshotValidation {
     private fun isValid(record: VolumeRecord): Boolean =
         record.minimumIndex >= 0 && record.originalIndex >= record.minimumIndex &&
             record.lastWrittenIndex in record.minimumIndex..record.originalIndex &&
+            record.intendedIndex?.let { it in record.minimumIndex..record.originalIndex } != false &&
             record.capturedElapsed >= 0 && record.expiresElapsed >= record.capturedElapsed &&
             record.route.identity.isNotBlank() && record.route.identity.length <= MAXIMUM_ROUTE_LENGTH
 
