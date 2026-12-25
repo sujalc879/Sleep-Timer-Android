@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -51,7 +52,7 @@ fun HomeRoute(
     var sheet by rememberSaveable { mutableStateOf(HomeSheet.NONE) }
     var testIntro by rememberSaveable { mutableStateOf(false) }
     var awaitingTest by rememberSaveable { mutableStateOf(false) }
-    var testBaseline by rememberSaveable { mutableStateOf(-1L) }
+    var testBaseline by rememberSaveable { mutableLongStateOf(-1L) }
     var testResult by rememberSaveable { mutableStateOf(false) }
     var exactRationale by rememberSaveable { mutableStateOf(false) }
     var reliabilityRationale by rememberSaveable { mutableStateOf<ReadinessFix?>(null) }

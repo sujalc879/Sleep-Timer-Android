@@ -21,6 +21,12 @@ private const val COMPILE_ANDROID_MINOR_API = 1
 private const val TARGET_ANDROID_API = 37
 private const val JVM_TOOLCHAIN_VERSION = 21
 
+/**
+ * Reported, but never fatal: these fail an unchanged build whenever someone publishes a library (D084). Dependabot
+ * proposes the updates instead, and CI verifies them.
+ */
+private val UPDATE_CHECKS = setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
+
 class AndroidApplicationConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply("com.android.application")
@@ -43,6 +49,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 warningsAsErrors = true
                 checkDependencies = true
                 error += setOf("NewApi", "MissingPermission", "UnspecifiedImmutableFlag")
+                informational += UPDATE_CHECKS
             }
             buildFeatures.buildConfig = true
         }
@@ -71,6 +78,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
                 warningsAsErrors = true
                 checkDependencies = true
                 error += setOf("NewApi", "MissingPermission", "UnspecifiedImmutableFlag")
+                informational += UPDATE_CHECKS
             }
         }
         configureHostTests()
@@ -125,7 +133,10 @@ class AndroidTestConventionPlugin : Plugin<Project> {
             }
             targetProjectPath = ":app"
             experimentalProperties["android.experimental.self-instrumenting"] = true
-            lint { warningsAsErrors = true }
+            lint {
+                warningsAsErrors = true
+                informational += UPDATE_CHECKS
+            }
         }
     }
 }
