@@ -4,7 +4,7 @@ Planning date: 2026-11-03 (Asia/Kolkata).
 
 ## Scope and current gate
 
-The owner authorized **Phase 6 Release preparation** on November 13. Host release artifacts/audits, baseline-profile and macrobenchmark journeys, clock composition isolation, the phone launcher and the Play/QA handoff are implemented. Real app profiles and targeted connected journeys have evidence; the November 20 full check fails dependency-update lint despite passing host tests/images/style and artifact checks. A release candidate remains gated on final-source measured budgets/profiles, production identity/signing and the pending reliability matrix. Physical surface synchronization and playback reliability evidence remain pending. Runtime checks that were unavailable remain explicitly pending rather than being reported passed. See [PROGRESS.md](PROGRESS.md) for actual verification and the current handoff, and [DECISIONS.md](DECISIONS.md) for choices and platform corrections.
+The owner authorized **Phase 6 Release preparation** on November 13. Host release artifacts/audits, baseline-profile and macrobenchmark journeys, clock composition isolation, the phone launcher and the Play/QA handoff are implemented. Real app profiles and targeted connected journeys have evidence; the December migration revisits the dependency-update lint failure from November 20. A release candidate remains gated on final-source measured budgets/profiles, production identity/signing and the pending reliability matrix. Physical surface synchronization and playback reliability evidence remain pending. Runtime checks that were unavailable remain explicitly pending rather than being reported passed. See [PROGRESS.md](PROGRESS.md) for actual verification and the current handoff, and [DECISIONS.md](DECISIONS.md) for choices and platform corrections.
 
 The authority is [AGENTS.md](../AGENTS.md), with all four PNGs in [design](../design) visually inspected. The PDF duplicates those references. The product priority is reliable playback stopping, followed by safe volume handling, platform-native presentation, accessibility, and low battery use. A disconnected phone does not block host implementation; unavailable runtime checks remain pending.
 
@@ -13,23 +13,20 @@ The authority is [AGENTS.md](../AGENTS.md), with all four PNGs in [design](../de
 | Component | Confirmed state |
 |---|---|
 | Host | macOS, Apple Silicon / arm64 |
-| Android SDK | `/Users/sujalsunilchaudhary/Library/Android/sdk` |
-| Installed platforms | 34 revision 3; 35 revision 2; 36 revision 2; **37.0 revision 2** |
-| Installed Build Tools | 34.0.0, 35.0.0, 36.0.0 |
-| Platform Tools | 37.0.1; `adb version` executed successfully |
-| Command-line Tools | 23.0; existing Android CLI used for SDK installation |
-| JDK | Homebrew OpenJDK 17.0.20.1, aarch64; `java` and `javac` executed successfully |
-| JDK home | `/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home` |
-| Android Studio / bundled JBR | Not found in standard application locations or Spotlight |
-| Emulator / system images | Not installed; Phase 1 device tests pending; prior Foundation APK installed on Android 15 |
-| Shell configuration | `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `JAVA_HOME` were unset; no global configuration changed |
-
-The approved addition was `platforms/android-37.0`; SDK metadata reports Android 17, `REL`, preview SDK 0. The installed archive opens with JDK `jar`, and Build Tools 36.0.0 `aapt2 version` runs. These are environment checks, not an application build.
+| Android SDK | `/Users/sujal/Library/Android/sdk` |
+| Installed platforms | 35 revision 2 and **37.0 revision 2** |
+| Installed Build Tools | 36.0.0, the AGP 9.5.3 default |
+| Platform Tools | 37.0.3, adb outside the default PATH |
+| Command-line Tools | 24.0, sdkmanager delegates to Android CLI |
+| JDK | Temurin 21.0.13.1 arm64, Java and Kotlin target 17 |
+| JDK home | `/Users/sujal/Library/Java/JavaVirtualMachines/ds-temurin-21.jdk/Contents/Home` |
+| Emulator / existing image | Android 35 default arm64-v8a. Existing AVD reserved for another project. |
+| Gradle | 9.9.4 wrapper, SDK downloads disabled, no global configuration changes |
 
 The SDK path is saved in ignored `local.properties`. For future terminal builds, set the existing JDK for that shell:
 
 ```sh
-export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+export JAVA_HOME="$(/usr/libexec/java_home -F -v 21)"
 export PATH="$JAVA_HOME/bin:$PATH"
 ```
 
@@ -242,3 +239,9 @@ The retained cancellation frame reopens the readiness check-circle XML during re
 ## Phase 6 Home transition state investigation (November 20)
 
 Check whether the outgoing AnimatedContent branch reads the incoming mode's layout and live dial state. First reproduce it with a manually advanced transition test, including a clock tick before cancellation. If confirmed, retain each branch's own layout and last rendered clock for its exit, preserving shared bounds, expressive motion and hidden outgoing accessibility semantics. Derive the clock-free layout from the same collected UI State with structural equality so clocks and layout cannot come from separately scheduled flows. Verify active clock/reduce-boundary updates without whole-screen recomposition, interrupted transitions and same-mode run replacement. Preserve baseline APKs, run full host/image/release verification without changing references, and compare the unchanged physical five-iteration journey. Keep all raw results, record correctness separately from performance, clean up owned phone resources and leave edits uncommitted.
+
+## Phase 6 workstation migration and dependency refresh (December 24, 2026)
+
+Verify the new macOS account, SDK inventory and committed November work. Use the installed Temurin 21 for Gradle and compilation while keeping Java and Kotlin output at 17. Check AGP's SDK table and request approval before adding the missing platform and Build Tools. Keep automatic SDK downloads off, leave unrelated AVDs alone and use only new evidence from this checkout. Update the phone launcher and command paths while preserving device selection, data and existing timers.
+
+Audit the wrapper checksum, every catalog coordinate and the Compose BOM against stable publisher metadata. Check the six Material 3 call sites against 1.5 sources, including sheet expansion, saved state and back handling. Exercise the former Compose Preview task failure and API 36/37 host tests. Run the full host, image, lint, release and benchmark assembly checks, inspect any image differences against the PNGs and retain failed attempts separately. On an authorized idle phone, check signing compatibility before normal delivery and use only the isolated target for the controlled 10-second test. Defer profile regeneration and performance measurements to the final performance task. Keep unmeasured gates open and leave edits uncommitted.

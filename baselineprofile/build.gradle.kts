@@ -10,7 +10,7 @@ android {
         minSdk = 28
         buildConfigField("String", "TARGET_PACKAGE", "\"com.sujal.sleeptimer.benchmark\"")
     }
-    sourceSets.getByName("main").kotlin.srcDir("../tools/performance/src/main/kotlin")
+    sourceSets.getByName("main").kotlin.directories.add("../tools/performance/src/main/kotlin")
 }
 
 baselineProfile { useConnectedDevices = true }

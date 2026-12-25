@@ -1,25 +1,33 @@
 import com.android.build.api.dsl.ApplicationExtension
+import com.android.build.api.dsl.CommonExtension
 import com.android.build.api.dsl.LibraryExtension
 import com.android.build.api.dsl.TestExtension
 import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.tasks.testing.Test
+import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.withType
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 
 private const val MINIMUM_ANDROID_API = 26
 private const val COMPILE_ANDROID_API = 37
+
+// Compose 1.13.1 AAR metadata requires the Android 17 minor SDK 37.1 (D075).
+private const val COMPILE_ANDROID_MINOR_API = 1
 private const val TARGET_ANDROID_API = 37
-private const val JVM_TOOLCHAIN_VERSION = 17
+private const val JVM_TOOLCHAIN_VERSION = 21
 
 class AndroidApplicationConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply("com.android.application")
         pluginManager.apply("sleep.quality")
+        configureJavaToolchain()
         extensions.configure<ApplicationExtension> {
-            compileSdk = COMPILE_ANDROID_API
+            configureCompileSdk()
             defaultConfig {
                 minSdk = MINIMUM_ANDROID_API
                 targetSdk = TARGET_ANDROID_API
@@ -46,8 +54,9 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply("com.android.library")
         pluginManager.apply("sleep.quality")
+        configureJavaToolchain()
         extensions.configure<LibraryExtension> {
-            compileSdk = COMPILE_ANDROID_API
+            configureCompileSdk()
             defaultConfig {
                 minSdk = MINIMUM_ANDROID_API
                 testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -89,7 +98,12 @@ class KotlinLibraryConventionPlugin : Plugin<Project> {
         pluginManager.apply("java-library")
         pluginManager.apply("org.jetbrains.kotlin.jvm")
         pluginManager.apply("sleep.quality")
-        extensions.configure<KotlinJvmProjectExtension> { jvmToolchain(JVM_TOOLCHAIN_VERSION) }
+        configureJavaToolchain()
+        extensions.configure<JavaPluginExtension> {
+            sourceCompatibility = JavaVersion.VERSION_17
+            targetCompatibility = JavaVersion.VERSION_17
+        }
+        extensions.configure<KotlinJvmProjectExtension> { compilerOptions.jvmTarget.set(JvmTarget.JVM_17) }
     }
 }
 
@@ -97,8 +111,9 @@ class AndroidTestConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply("com.android.test")
         pluginManager.apply("sleep.quality")
+        configureJavaToolchain()
         extensions.configure<TestExtension> {
-            compileSdk = COMPILE_ANDROID_API
+            configureCompileSdk()
             defaultConfig {
                 minSdk = MINIMUM_ANDROID_API
                 targetSdk = TARGET_ANDROID_API
@@ -112,6 +127,19 @@ class AndroidTestConventionPlugin : Plugin<Project> {
             experimentalProperties["android.experimental.self-instrumenting"] = true
             lint { warningsAsErrors = true }
         }
+    }
+}
+
+// AGP 9.5.3 deprecates compileSdkVersion in favor of this block; targetSdk stays at the major level.
+private fun CommonExtension.configureCompileSdk() {
+    compileSdk {
+        version = release(COMPILE_ANDROID_API) { minorApiLevel = COMPILE_ANDROID_MINOR_API }
+    }
+}
+
+private fun Project.configureJavaToolchain() {
+    extensions.configure<JavaPluginExtension> {
+        toolchain.languageVersion.set(JavaLanguageVersion.of(JVM_TOOLCHAIN_VERSION))
     }
 }
 

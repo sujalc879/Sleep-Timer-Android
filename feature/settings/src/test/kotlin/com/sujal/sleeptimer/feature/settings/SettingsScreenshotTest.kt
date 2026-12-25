@@ -2,7 +2,7 @@ package com.sujal.sleeptimer.feature.settings
 
 import android.app.Application
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.sujal.sleeptimer.core.designsystem.SleepTimerTheme

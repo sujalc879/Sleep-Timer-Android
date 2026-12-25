@@ -7,7 +7,7 @@ Connect your unlocked phone using a USB data cable. Keep USB debugging enabled a
 Run these commands in your Mac's Terminal:
 
 ```sh
-cd /Users/sujalsunilchaudhary/coding/projects/sleepTimer
+cd /Users/sujal/coding/project/Sleep-Timer-Android
 bash ./scripts/run-phone.sh
 ```
 

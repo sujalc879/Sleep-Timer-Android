@@ -40,6 +40,7 @@ class TimerServiceIntentsTest {
     }
 
     @Test
+    @Config(sdk = [26, 35, 36, 37])
     fun separateTapsHaveDifferentDeliveryIdsAndPreserveExpectedRun() {
         val cancel = TimerServiceIntents.base(context, TimerServiceIntents.CANCEL)
             .putExtra(TimerServiceIntents.EXPECTED_RUN, "run-1")

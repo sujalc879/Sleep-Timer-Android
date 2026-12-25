@@ -1,4 +1,5 @@
 import io.gitlab.arturbosch.detekt.Detekt
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     `kotlin-dsl`
@@ -8,8 +9,14 @@ plugins {
 
 group = "com.sujal.sleeptimer.buildlogic"
 
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
 kotlin {
-    jvmToolchain(17)
+    jvmToolchain(21)
+    compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
 }
 
 spotless {
@@ -35,7 +42,7 @@ detekt {
 }
 
 tasks.withType<Detekt>().configureEach {
-    // Stable detekt embeds Kotlin 2.0.21; keep analysis independent of the Kotlin 2.4 classpath.
+    // Stable detekt embeds Kotlin 2.0.21; keep analysis independent of the project compiler classpath.
     classpath.setFrom(emptyList<Any>())
 }
 

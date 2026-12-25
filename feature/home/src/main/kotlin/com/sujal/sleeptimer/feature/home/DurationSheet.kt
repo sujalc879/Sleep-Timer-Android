@@ -34,6 +34,11 @@ import com.sujal.sleeptimer.core.model.TimerLimits
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DurationSheet(duration: Long, onDismiss: () -> Unit, onStart: (Long) -> Unit) {
+    // The sheet window saves its own content separately; the caller's registry owns the draft (D076).
+    var hours by rememberSaveable { mutableStateOf((duration / HOUR).toString()) }
+    var minutes by rememberSaveable {
+        mutableStateOf((duration / TimerLimits.MINUTE % MINUTES_IN_HOUR).toString())
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
@@ -46,10 +51,6 @@ internal fun DurationSheet(duration: Long, onDismiss: () -> Unit, onStart: (Long
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Text(stringResource(R.string.custom_title), style = MaterialTheme.typography.headlineSmall)
-            var hours by rememberSaveable { mutableStateOf((duration / HOUR).toString()) }
-            var minutes by rememberSaveable {
-                mutableStateOf((duration / TimerLimits.MINUTE % MINUTES_IN_HOUR).toString())
-            }
             val selected = customDuration(hours, minutes)
             DurationInputs(hours, minutes, { hours = it }, { minutes = it }) { selected?.let(onStart) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

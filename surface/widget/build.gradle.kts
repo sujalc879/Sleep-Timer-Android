@@ -16,7 +16,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.hilt.android)
     implementation(libs.kotlinx.serialization.json)
-    ksp(libs.hilt.compiler)
+    ksp(libs.bundles.hilt.processors)
     testImplementation(libs.bundles.unit.testing)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core.ktx)

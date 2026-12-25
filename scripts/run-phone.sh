@@ -43,18 +43,15 @@ if [[ "$state" != "device" ]]; then
     exit 1
 fi
 
-if [[ -z "${JAVA_HOME:-}" ]]; then
-    mac_jdk="/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home"
-    if [[ -x "$mac_jdk/bin/java" ]]; then
-        export JAVA_HOME="$mac_jdk"
-    elif [[ -x /usr/libexec/java_home ]]; then
-        export JAVA_HOME="$(/usr/libexec/java_home -v 17 2>/dev/null || true)"
-    fi
+if [[ -z "${JAVA_HOME:-}" && -x /usr/libexec/java_home ]]; then
+    JAVA_HOME="$(/usr/libexec/java_home -F -v 21 2>/dev/null || true)"
 fi
-if [[ -z "${JAVA_HOME:-}" || ! -x "$JAVA_HOME/bin/java" ]]; then
-    echo "Set JAVA_HOME to an existing compatible JDK (the project uses JDK 17)." >&2
+if [[ -z "${JAVA_HOME:-}" || ! -x "$JAVA_HOME/bin/java" || ! -x "$JAVA_HOME/bin/javac" ]] ||
+    ! "$JAVA_HOME/bin/javac" -version 2>&1 | grep -Eq '^javac 21([.]|$)'; then
+    echo "Set JAVA_HOME to a JDK 21 installation." >&2
     exit 1
 fi
+export JAVA_HOME
 
 cd "$repo_dir"
 ./gradlew :app:assembleDebug

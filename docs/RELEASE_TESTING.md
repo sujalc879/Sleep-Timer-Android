@@ -1,18 +1,20 @@
 # Release and performance validation
 
-Updated November 17, 2026 (Asia/Kolkata). Phase 6 host checks and real baseline/startup profile collection pass. Connected-device evidence, including startup/readiness fixes, preliminary timings and the controlled playback smoke, is recorded in [PHASE6_DEVICE_RESULTS.md](PHASE6_DEVICE_RESULTS.md). Frame overruns remain unresolved. Carry every pending case in [MANUAL_TEST_PLAN.md](MANUAL_TEST_PLAN.md) into the release decision.
+Updated December 24, 2026 (Asia/Kolkata). See the [workstation refresh](PHASE6_WORKSTATION_REFRESH.md) for current host results. **The committed November profiles are stale.** Regenerate baseline and startup profiles on the final source before measuring budgets. Connected-device evidence, including startup/readiness fixes, preliminary timings and the controlled playback smoke, is recorded in [PHASE6_DEVICE_RESULTS.md](PHASE6_DEVICE_RESULTS.md). Frame overruns remain unresolved. Carry every pending case in [MANUAL_TEST_PLAN.md](MANUAL_TEST_PLAN.md) into the release decision.
 
 [PHASE6_FRAME_ANALYSIS.md](PHASE6_FRAME_ANALYSIS.md) distinguishes queued presentation latency from dropped frames. Ten steady measured intervals have no drop/app-deadline classification, while the mixed control journey has five drops. Presentation latency, dial classification and final budgets remain open.
 
-[PHASE6_COUNTDOWN_FORMATTING.md](PHASE6_COUNTDOWN_FORMATTING.md) records the subsequent allocation change and physical before/after measurements. Both five-iteration journeys pass, but no clear frame-time gain is established; complete classification after reconnection found 13 drops before vs 12 after. Full host verification passes with 214 tests, 15 unchanged image comparisons and Robolectric 4.18. Trace analysis/temporary-file cleanup are complete; the current normal build is installed and open, with its installed checksum verified and no timer/test-player service or active wake lock remaining.
+[PHASE6_COUNTDOWN_FORMATTING.md](PHASE6_COUNTDOWN_FORMATTING.md) records the subsequent allocation change and physical before/after measurements. Both five-iteration journeys pass, but no clear frame-time gain is established; complete classification after reconnection found 13 drops before vs 12 after. Full host verification passes with 214 tests, 15 unchanged image comparisons and Robolectric 4.18. Trace analysis/temporary-file cleanup are complete; the then-current normal build was installed and opened, with its installed checksum verified and no timer/test-player service or active wake lock remaining.
 
-The later [notification intent reuse](PHASE6_NOTIFICATION_INTENTS.md) has a completed physical comparison: 60 → 15 intent lookups, but overall synchronous binder wall time is flat and measured windows still contain 17 / 12 drops with one app-deadline miss per source. Both five-iteration executions and all 218 host tests / 15 image comparisons pass. The current normal app is installed/open, owned files/session/test packages are removed, and no timer/test-player service or active wake lock remains. Failed pre-measurement deployments are retained separately; no frame-budget pass is claimed.
+The later [notification intent reuse](PHASE6_NOTIFICATION_INTENTS.md) has a completed physical comparison: 60 → 15 intent lookups, but overall synchronous binder wall time is flat and measured windows still contain 17 / 12 drops with one app-deadline miss per source. Both five-iteration executions and all 218 host tests / 15 image comparisons pass. The November 17 normal app was installed and opened, owned files/session/test packages are removed, and no timer/test-player service or active wake lock remains. Failed pre-measurement deployments are retained separately; no frame-budget pass is claimed.
 
 ## Host checks
 
+Use Platform 37.0, Build Tools 36.0.0 and JDK 21. Set sdk.dir in ignored local.properties as shown in the [README](../README.md).
+
 ```sh
-export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
-./gradlew verifyRelease --continue --console=plain
+export JAVA_HOME="$(/usr/libexec/java_home -F -v 21)"
+./gradlew formatAll verifyRelease :app:assembleBenchmarkRelease --continue --console=plain
 ```
 
 This includes debug assembly/JVM tests, lint, formatting/detekt/build-logic checks, existing native image comparisons, profile/benchmark APK compilation, release lint/APK/AAB, native artifact inspection and parser regression tests. No device, emulator or SDK download is started. Reports are in `build/reports/release/artifacts.json` and the usual module build report directories. R8 mapping/configuration are in `app/build/outputs/mapping/release/`.
@@ -35,7 +37,7 @@ Connect an unlocked phone with a USB data cable, enable Developer options → US
 ./scripts/run-phone.sh
 ```
 
-The helper checks the phone before building, selects the existing local SDK/JDK, builds the debug APK, updates that selected device with non-streaming replacement while preserving app data, and opens MainActivity. It does not grant optional app permissions or start a timer. If no phone is detected, it prints the connection steps instead of running Gradle installation. For multiple phones:
+Wait for an idle timer and verify that the new account can sign with the installed debug certificate. A signature mismatch requires the original signing key. Preserve app data and do not uninstall. The helper checks the phone before building, selects the existing local SDK/JDK, builds the debug APK, updates that selected device with non-streaming replacement while preserving app data, and opens MainActivity. It does not grant optional app permissions or start a timer. If no phone is detected, it prints the connection steps instead of running Gradle installation. For multiple phones:
 
 ```sh
 ANDROID_SERIAL=YOUR_DEVICE_SERIAL ./scripts/run-phone.sh
@@ -44,7 +46,7 @@ ANDROID_SERIAL=YOUR_DEVICE_SERIAL ./scripts/run-phone.sh
 Equivalent direct commands:
 
 ```sh
-export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+export JAVA_HOME="$(/usr/libexec/java_home -F -v 21)"
 export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
 adb devices -l
 ./gradlew :app:assembleDebug

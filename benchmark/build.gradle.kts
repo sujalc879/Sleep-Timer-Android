@@ -14,7 +14,7 @@ android {
         signingConfig = signingConfigs.getByName("debug")
         matchingFallbacks += "release"
     }
-    sourceSets.getByName("main").kotlin.srcDir("../tools/performance/src/main/kotlin")
+    sourceSets.getByName("main").kotlin.directories.add("../tools/performance/src/main/kotlin")
 }
 
 dependencies {

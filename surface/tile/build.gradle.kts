@@ -13,7 +13,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.hilt.android)
     implementation(libs.kotlinx.coroutines.android)
-    ksp(libs.hilt.compiler)
+    ksp(libs.bundles.hilt.processors)
     testImplementation(libs.bundles.unit.testing)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core.ktx)

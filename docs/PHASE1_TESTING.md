@@ -1,13 +1,13 @@
 # Phase 1 phone testing
 
-Updated 2026-11-04, Asia/Kolkata. These are instructions, not recorded device passes. The phone was disconnected at the latest ADB check. Home still has Foundation app bars; timer controls arrive in Phase 2. The debug Activity commands below exercise the real engine and service. Release builds ignore them.
+Commands updated 2026-12-24, Asia/Kolkata. Wait until the timer is idle. A different debug signing key blocks an in-place update. Keep the existing installation and its data. The debug Activity commands below exercise the real engine and service. Release builds ignore them.
 
 ## Install and open
 
 Enable Developer options → USB debugging, connect a data-capable USB cable, and accept the authorization prompt. From the repository root:
 
 ```sh
-export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+export JAVA_HOME="$(/usr/libexec/java_home -F -v 21)"
 export PATH="$JAVA_HOME/bin:$HOME/Library/Android/sdk/platform-tools:$PATH"
 adb devices -l
 ./gradlew :app:installDebug :tools:testplayer:installDebug
@@ -16,7 +16,7 @@ adb shell am start -W -n com.sujal.sleeptimer.debug/com.sujal.sleeptimer.MainAct
 
 `adb devices` must list the phone as `device`. `unauthorized` means accept the prompt on the phone. An empty list means installation cannot proceed. No emulator is required.
 
-In Android Settings → Apps → Sleep timer, allow notifications if you want to see the timer and test results. The contextual permission UI arrives in Phase 3; it is not implemented yet. Do not grant permissions to an unrelated app.
+In Android Settings → Apps → Sleep timer, allow notifications if you want to see the timer and test results. Do not grant permissions to an unrelated app.
 
 ## Quick test with your player
 

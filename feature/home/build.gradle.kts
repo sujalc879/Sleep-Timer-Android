@@ -18,7 +18,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.adaptive)
     implementation(libs.hilt.android)
-    ksp(libs.hilt.compiler)
+    ksp(libs.bundles.hilt.processors)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.bundles.compose)
     lintChecks(libs.compose.lint.checks)

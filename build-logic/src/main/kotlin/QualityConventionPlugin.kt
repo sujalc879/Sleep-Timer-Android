@@ -39,7 +39,7 @@ class QualityConventionPlugin : Plugin<Project> {
             source.setFrom(fileTree("src") { include("**/*.kt") })
         }
         tasks.withType<Detekt>().configureEach {
-            // The stable analyzer embeds Kotlin 2.0.21 and cannot resolve our Kotlin 2.4 classpath.
+            // The stable analyzer embeds Kotlin 2.0.21 and cannot resolve the project compiler classpath.
             classpath.setFrom(emptyList<Any>())
         }
     }

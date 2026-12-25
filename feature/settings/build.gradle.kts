@@ -17,7 +17,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.hilt.android)
-    ksp(libs.hilt.compiler)
+    ksp(libs.bundles.hilt.processors)
     testImplementation(libs.bundles.unit.testing)
     testImplementation(libs.bundles.compose.testing)
     testImplementation(libs.bundles.screenshots)

@@ -1,5 +1,3 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
-
 package com.sujal.sleeptimer.core.designsystem
 
 import androidx.compose.foundation.interaction.MutableInteractionSource

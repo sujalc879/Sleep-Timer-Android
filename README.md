@@ -4,22 +4,23 @@ Native Android sleep timer, built with Kotlin and Material 3 Expressive. The bui
 
 ## Current scope
 
-Phases 0–5 provide the timer engine/service, guarded playback stopping and volume handling, adaptive Home, Settings and consent flows, shake extension, optional screen locking/dimming, notifications, tile, widgets and shortcuts with replacement Undo. Hardening adds hinge/RTL/large-text fixes, interrupted-run explanations, local diagnostic sharing and a full edge-case test plan. Host build/quality checks, 209 host tests and 15 image comparisons pass. This task did not install the latest APK on a phone; physical playback/Doze, surface latency, sensor, DND, API 36.1/37 and OEM gates remain pending. Phase 6 release preparation adds optimized artifact checks, connected-device profiling/benchmarks and a draft Play handoff; release readiness still requires the pending device/profile/signing/performance gates. This is a development build.
+Phases 0–5 provide the timer engine/service, guarded playback stopping and volume handling, adaptive Home, Settings and consent flows, shake extension, optional screen locking/dimming, notifications, tile, widgets and shortcuts with replacement Undo. Hardening adds hinge/RTL/large-text fixes, interrupted-run explanations, local diagnostic sharing and a full edge-case test plan. Phase 6 adds optimized artifact checks, profiling and connected-device benchmarks. The committed November profiles predate the December dependency refresh. Regenerate them during final performance testing. Physical playback, Doze, surface latency, sensors, DND, API 36.1/37, OEM, signing and performance gates remain open.
 
 See [docs/PROGRESS.md](docs/PROGRESS.md) for observed validation results and pending runtime checks, [docs/PLAN.md](docs/PLAN.md) for the phase sequence, and [docs/DECISIONS.md](docs/DECISIONS.md) for engineering choices.
 
 ## Build on macOS
 
-Use JDK 17 and Android SDK Platform 37.0 with Build Tools 36.0.0. Keep the SDK path in an ignored root `local.properties`:
+Use JDK 21 (Java and Kotlin target 17) and Android SDK Platform 37.0 with Build Tools 36.0.0. Keep the SDK path in an ignored root `local.properties`:
 
 ```properties
-sdk.dir=/absolute/path/to/Android/sdk
+sdk.dir=/Users/sujal/Library/Android/sdk
 ```
 
 On the owner's machine, the existing JDK can be selected for the current terminal:
 
 ```sh
-export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+cd /Users/sujal/coding/project/Sleep-Timer-Android
+export JAVA_HOME="$(/usr/libexec/java_home -F -v 21)"
 export PATH="$JAVA_HOME/bin:$PATH"
 ./gradlew verifyFoundation
 ```
@@ -32,17 +33,17 @@ The checksum-pinned Gradle wrapper downloads its distribution and pinned project
 
 Use `./gradlew formatAll` to format all modules and build logic. Stable detekt runs syntax analysis without type resolution because its embedded Kotlin compiler is older than the project compiler. This limitation does not disable Kotlin compilation or Android Lint.
 
-Host navigation tests run on Robolectric APIs 26 and 35 with JDK 17. Robolectric API 37 requires JDK 21; no additional JDK is installed automatically. Host tests do not replace emulator/device smoke tests.
+Robolectric uses JDK 21 for API 36 and 37 host coverage. Verify platform behavior on devices separately. See the [December migration report](docs/PHASE6_WORKSTATION_REFRESH.md) for versions and results.
 
 ## Phone testing
 
-For a connected and authorized phone, build, install and open the normal debug app with:
+Wait for any active timer to finish. Connect one unlocked phone, enable USB debugging and accept the authorization prompt. From the repository root run
 
 ```sh
 ./scripts/run-phone.sh
 ```
 
-The helper uses the existing SDK/JDK and checks device authorization before building. For an emulator or direct Gradle installation:
+The helper uses the existing SDK/JDK and checks device authorization before building. If Android rejects a replacement because the debug signer changed, keep the existing installation and its data. Updating in place requires the original debug signing key. For direct Gradle installation on a single compatible test device run
 
 ```sh
 ./gradlew :app:installDebug
@@ -59,4 +60,4 @@ The development package is `com.sujal.sleeptimer.debug`; its APK is `app/build/o
 
 With Python 3.9+ available, run `./gradlew verifyRelease` for host quality/image checks, optimized APK/AAB assembly, release lint and artifact inspection. Nine additional Python artifact-verifier tests pass. Signing is optional for this development candidate. `verifyDistributionArtifacts` additionally requires generated app-profile source and external upload signing; it does not replace device QA or publish anything.
 
-See [release testing](docs/RELEASE_TESTING.md) for real connected-device profile/benchmark commands, budget evidence and optimized smoke tests, and [Play submission](docs/PLAY_SUBMISSION.md) for signing/version inputs, privacy/disclosure copy, listing/rollout plans and required owner decisions. No app-specific profile or physical performance result has been collected yet.
+See [release testing](docs/RELEASE_TESTING.md) for real connected-device profile/benchmark commands, budget evidence and optimized smoke tests, and [Play submission](docs/PLAY_SUBMISSION.md) for signing/version inputs, privacy/disclosure copy, listing/rollout plans and required owner decisions. The November measurements apply only to those earlier builds.

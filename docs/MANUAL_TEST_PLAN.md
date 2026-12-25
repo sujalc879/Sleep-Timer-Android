@@ -1,12 +1,12 @@
 # Sleep timer — hardening test plan
 
-Updated November 14, 2026 (Asia/Kolkata). Covers every edge case in AGENTS.md §6 and the adaptive/accessibility requirements in §§7–8. Stop cancels a timer and leaves playback running. Expiry runs the guarded playback-stop pipeline.
+Updated December 24, 2026 (Asia/Kolkata). Covers every edge case in AGENTS.md §6 and the adaptive/accessibility requirements in §§7–8. Stop cancels a timer and leaves playback running. Expiry runs the guarded playback-stop pipeline.
 
 ## Evidence and result recording
 
 Every device case below starts **PENDING**. Automated references identify existing coverage, not a device pass. Record a case as PASS or FAIL only after observing it; include date, APK commit, Android/API, device, player/version, route, exact-alarm/notification access, battery mode, expected deadline, first stop attempt, confirmed stop time and any diagnostic event codes. Record NOT AVAILABLE with a reason for hardware/platform cases the phone cannot exercise. Keep failures and retests as separate entries.
 
-Current evidence is in [PROGRESS.md](PROGRESS.md). Historical Android 15 installation and repeated explicit Custom launches do not establish surface latency or background reliability. No phone was connected at the start of Phase 5. Do not infer API 37 behavior from Robolectric API 35.
+Current evidence is in [PROGRESS.md](PROGRESS.md). Historical Android 15 installation and repeated explicit Custom launches do not establish surface latency or background reliability. No phone was connected at the start of Phase 5. Robolectric coverage, including API 36/37 intent tests, leaves device behavior open. See the [December refresh](PHASE6_WORKSTATION_REFRESH.md).
 
 November 13–14 supporting checks are recorded in [PHASE6_DEVICE_RESULTS.md](PHASE6_DEVICE_RESULTS.md): real profile/benchmark execution, cancellation preserving silent harness playback, and a corrected 10-second expiry with one attempt and media-session pause at +66 ms. This narrow screen-on harness check does not mark the broader real-player, volume, lifecycle, Doze or OEM cases below complete. Frame overruns were observed and remain an open failure against the performance target.
 
@@ -18,10 +18,10 @@ Use one result row per case/player/route/configuration:
 
 ## Prepare and install
 
-From the repository root on macOS, connect and authorize USB debugging:
+Use JDK 21, SDK Platform 37.0 and Build Tools 36.0.0. Wait until the timer is idle. Preserve any installation signed with another debug key. From the repository root on macOS, connect and authorize USB debugging.
 
 ```sh
-export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+export JAVA_HOME="$(/usr/libexec/java_home -F -v 21)"
 export PATH="$JAVA_HOME/bin:$HOME/Library/Android/sdk/platform-tools:$PATH"
 export TIMER_PKG=com.sujal.sleeptimer.debug
 adb devices -l
@@ -247,7 +247,7 @@ Record exact firmware/version and which user settings were changed; restore orig
 
 ## L — Adaptive UI, localization and input
 
-Automated references: `HomeUiTest`, `SettingsUiTest`, dial drag/semantics tests and native screenshot regressions. Physical status for L01–L10: **PENDING**.
+Automated references: `HomeSheetTest`, `HomeUiTest`, `SettingsUiTest`, dial drag/semantics tests and native screenshot regressions. Physical status for L01–L10: **PENDING**.
 
 | ID | Exact procedure | Expected result |
 |---|---|---|
@@ -255,8 +255,8 @@ Automated references: `HomeUiTest`, `SettingsUiTest`, dial drag/semantics tests 
 | L02 | Resize multi-window/desktop through 320, 360, 390, 600 and 840 dp; portrait/compact landscape; no orientation lock. | No clipped controls; centered bounded content; landscape two panes, tabletop dial above/controls below. |
 | L03 | Repeat idle/running/finished, Settings and every sheet at font 1.0/1.3/2.0 and largest display size in both themes. | Text wraps, dial H:MM:SS fits, touch targets ≥48 dp, all actions reachable by scroll; no overlap or truncation. |
 | L04 | Switch en-XA and ar-XB debug pseudo-locales, RTL and a locale with non-Latin digits; repeat L02/L03 plus 12/24-hour changes. | Resource strings/digits/plurals/time localized, chevrons and group corners mirror; no hardcoded sentence fragments. Record missing translations separately. |
-| L05 | Open Custom/Nightly/readiness/pickers, background and actually kill the process, reopen; rotate while open. | Saveable sheet state/duration survives where designed; no duplicate Start command or replayed stale result. |
-| L06 | Predictive back on Home/Settings and each modal sheet; repeat gesture and three-button navigation, cutout and IME open. | Correct destination/sheet dismissal and insets, no controls under system bars/keyboard. |
+| L05 | Open Custom, Nightly and readiness in turn. Edit the Custom fields and Nightly switch without saving. Rotate each way, background the app, kill its background process, verify the PID changed on return from Recents and check the draft. Repeat for pickers. | Each sheet opens fully and keeps its draft. No duplicate Start or stale result. |
+| L06 | Cancel a predictive back gesture halfway, then complete one on each sheet and on Home/Settings. Repeat with three-button navigation, a cutout and the IME open. | Correct destination/sheet dismissal and insets, no controls under system bars/keyboard. |
 | L07 | Keyboard/D-pad: focus dial, arrows ±1, Page Up/Down ±5, Home/End limits; use TalkBack range/custom actions ±1/±5. | Same bounded whole-minute values, no wrap below 1/above 60; Start/Stop/presets reachable and correctly announced. |
 | L08 | TalkBack and Switch Access through entire UI; listen through countdown/start/extend/warning/finish. | Visual traversal order/headings, complete labels, no second-by-second announcements; events announced once, no invisible duplicate transition controls. |
 | L09 | Enable Remove animations and disable system touch haptics; repeat dial, start/stop and dialogs. | Flat/nonmoving wave and immediate transitions under system motion policy; haptics respect settings; no flashing. |

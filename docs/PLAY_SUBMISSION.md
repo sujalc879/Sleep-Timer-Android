@@ -1,6 +1,6 @@
 # Play submission preparation
 
-Prepared November 13, 2026 (Asia/Kolkata). **Draft; not submitted or approved.** Phase 6 remains open until the device, performance, profile and signing gates in [RELEASE_TESTING.md](RELEASE_TESTING.md) and the [manual matrix](MANUAL_TEST_PLAN.md) have evidence.
+Updated December 24, 2026 (Asia/Kolkata). **Draft; not submitted or approved.** Phase 6 remains open until the device, performance, profile and signing gates in [RELEASE_TESTING.md](RELEASE_TESTING.md) and the [manual matrix](MANUAL_TEST_PLAN.md) have evidence.
 
 ## Owner inputs before any upload
 
@@ -12,7 +12,7 @@ Prepared November 13, 2026 (Asia/Kolkata). **Draft; not submitted or approved.**
 | Play Console account, app record, upload certificate | Not configured by this task |
 | Upload keystore/passwords/alias | External inputs only; no key created or committed |
 | Distribution version | Development default 0.1.0 / code 1; choose and reserve a new code before upload |
-| Device QA/profile/performance results | Pending; do not describe host compilation as a release smoke test |
+| Device QA/profile/performance results | November profiles stale after the [December refresh](PHASE6_WORKSTATION_REFRESH.md). Regenerate both on final sources and rerun device, frame and startup gates. |
 | FGS declaration video and review | Script below; recording/upload/reviewer approval pending |
 
 ## Build, retention and signing
@@ -33,7 +33,7 @@ A partial configuration fails immediately. No inputs means unsigned release; pro
 After those inputs and real profile source exist:
 
 ```sh
-export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+export JAVA_HOME="$(/usr/libexec/java_home -F -v 21)"
 ./gradlew verifyDistributionArtifacts -PsleepTimer.versionCode=2 -PsleepTimer.versionName=0.1.0
 ```
 
