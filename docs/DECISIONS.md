@@ -530,3 +530,64 @@ Google Maven lists 9.6 RC and 9.7 alpha builds above AGP 9.5.3. Stay on stable 9
 [Compose UI test 1.13.1](https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-test-junit4-android/1.13.1/ui-test-junit4-android-1.13.1-sources.jar) deprecates the old rule factory. Use the v2 factory with its standard test dispatcher. Test expansion, draft restoration and Back cancellation and commit separately. A saved-state round trip exercises the registry. To check actual process replacement and rotation, use a temporary API 35 AVD under the ignored build directory with the already installed arm64 image and the isolated benchmark app. Keep all AVD paths separate from the account's existing virtual devices. Distinguish emulator results from the physical phone gate.
 
 AGP 9.5.3 now enumerates all four app Compose Preview runfiles tasks. That check also exposed two deprecated source directory calls. Use AndroidSourceDirectorySet.directories.add in both profiling modules, as specified by the cached 9.5.3 Gradle API. Preserve the shared journey directory, build variants and profile generation settings.
+
+## D075 — Compile against Android 17's minor SDK 37.1
+
+The AAR metadata of Compose UI and Foundation 1.13.1 declares `minCompileSdk=37` and `minCompileMinorSdk=1`, so platform 37.0 cannot build this app. Convention plugins select it with `compileSdk { version = release(37) { minorApiLevel = 1 } }`. `targetSdk` stays at 37. SDK auto-download stays off, so every machine and CI must install `platforms;android-37.1` once. Earlier documents named 37.0; they are corrected.
+
+## D076 — Keep sheet drafts in the caller's saved state
+
+`ModalBottomSheet` hosts its content in a separate dialog window with its own saved-state registry. A draft declared inside that content is not restored with the screen. Custom duration therefore declares its hours and minutes next to the sheet call, as Nightly already did. `HomeSheetTest` covers the saved-state round trip for all three sheets.
+
+## D077 — Align the annotation processor's Kotlin metadata reader
+
+Dagger 2.61 depends on `kotlin-metadata-jvm` 2.3.21, which cannot read metadata written by Kotlin 2.5. Every Hilt module uses the `hilt-processors` bundle, which raises that library to the project's Kotlin version on the KSP classpath only. The dependency report confirms `2.3.21 -> 2.5.0`, and nothing changes at runtime. Remove the extra entry once a Dagger release supports Kotlin 2.5.
+
+## D078 — Fade the output that the music volume belongs to
+
+Supersedes D030 and the routing part of D012. **The fade never ran on a real phone with default settings.** It required optional notification access, and it required exactly one audio output on API 33+, while every phone reports at least an earpiece and a speaker. Home and the notification still promised a 15-second fade.
+
+The question was framed too strictly. Restoring safely does not require knowing a third-party player's private route. It requires that the index read, lowered and restored belongs to the same output. Android keeps one `STREAM_MUSIC` index per output, and `getStreamVolume`/`setStreamVolume` act on the output that media is routed to (`AudioService.getDeviceForStream`, checked in the API 26 and 33 framework sources). So:
+
+- **API 33+:** identify the output with `getAudioDevicesForAttributes(media)`, the public query of that same routing table. An unrelated output that connects does not matter.
+- **API 26–32, or an empty answer:** use the set of connected outputs. Any change counts as a different output.
+- Device ids change when an output reconnects, so a brief disconnect also counts. The identity is checked before every write, after every write and while waiting to restore, so a device callback would add no information.
+- Notification access is no longer required. `isMusicActive()` covers the local music stream, and a cast session has its own volume, so restoring the local index cannot make a remote device louder. Access still decides whether the app may claim that casting stopped.
+
+Every other guard is unchanged: user volume changes abort without a restore, calls and alarms abort, restoring needs one second of silence plus 1.5 seconds of settling, media that is still playing is never raised, and a restore expires after two minutes. `AndroidPlaybackBackendTest` runs the real backend in the default phone configuration on APIs 26, 31, 35 and 37; it fails against the previous probe.
+
+The result now records whether the fade completed, ended early, was unavailable or was not needed. Diagnostics name the exact reason, and the 10-second test shows it.
+
+## D079 — Players without audio attributes are ordinary media
+
+The probe treated `USAGE_UNKNOWN` as a possible alarm, which skipped both the fade and the audio-focus request. A `MediaPlayer` without explicit attributes reports exactly that, and simple rain or white-noise apps are built that way. Android maps `USAGE_UNKNOWN` to `STREAM_MUSIC` on every supported version (`AudioAttributes.toVolumeStreamType`), and alarms are reported with `USAGE_ALARM` even in the anonymized list. An *empty* list while music is audible still counts as unknown, because an alarm could then be sounding unseen.
+
+A player that stops just after a verification window is now credited to the last method that was tried, instead of to none.
+
+## D080 — The one-minute warning is not touch feedback
+
+The warning checked `HAPTIC_FEEDBACK_ENABLED`, so turning off *Vibrate on tap* silently disabled it and the shake confirmation. That setting covers touch feedback only. It is deprecated with the note that the system applies vibration settings itself. The vibration already carries `USAGE_ALARM`, so the user's alarm-vibration setting still applies. Dial ticks keep using `performHapticFeedback`, which follows the touch setting.
+
+## D081 — Compare widget previews across processors
+
+The widget references were rendered on an arm64 Mac and compared exactly. On x86-64 the dial previews differ by at most 1 of 255 per channel, on anti-aliased arc edges only; the preset previews are identical. Accept exactly one level, so contributors and CI on x86 can run the suite. Roborazzi's own comparisons already pass on both.
+
+## D082 — Add an About section to Settings
+
+Google Play requires a privacy policy link or text **inside** every app, including apps that collect nothing ([User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311)). The design has no place for it. Add one section after Reliability with the policy, the source code link and the license notices. The policy and notices are bundled text, so they work offline and the app still needs no internet permission. The notices are there because Apache-2.0 and BSD-3-Clause ask for them with binaries; Protocol Buffers ships inside DataStore and Glance. `PrivacyPolicyTest` keeps the in-app policy and `PRIVACY.md` identical.
+
+## D083 — Correct the Home layout against the design
+
+Compared side by side with `/design` at 390 dp. The running dial sat directly under the title, while the design centers it between the title and the bottom row. Custom and Nightly were centered in their cells instead of aligned with the presets' outer edges. Controls are now inset 24 dp as in the design, or 16 dp below 360 dp where labels need the room.
+
+The countdown had a fixed 230 dp width, so it ran over the ring on small landscape dials and at 12:00:00 with 200 % text. It is now sized from the dial. Seven Home references and two Settings references were re-recorded after inspection; the rest are untouched.
+
+## D084 — Report dependency updates without failing the build
+
+Supersedes the fail-on-update part of D039, D044 and D048. `GradleDependency`, `NewerVersionAvailable` and `AndroidGradlePluginVersion` compare the catalog with today's repositories, so an unchanged commit turned red whenever a library was published. That blocked the November release checks with 14 errors, and again on December 25 when Roborazzi 1.84.0 appeared a day after the refresh. For outside contributors it would mean failing pull requests they did not cause.
+
+These three checks are now informational. They still appear in the lint report, which was confirmed with a deliberately outdated library. Dependabot proposes updates monthly, and CI runs the full gate on them. All other lint warnings remain errors, without a baseline or suppressions.
+
+## D085 — License the project under Apache-2.0
+
+The repository was public without a license, which legally reserves all rights: nobody could reuse or contribute code. Apache-2.0 matches the owner's goal that everyone can use the app and benefit from the code. It is also the license of AndroidX, Kotlin and Material Symbols, and it includes a patent grant. The trade-off is that others may publish closed-source versions; a copyleft license such as GPL-3.0 would prevent that. The owner can still change this before accepting outside contributions.
