@@ -98,6 +98,25 @@ class PlaybackPipelineTest {
     }
 
     @Test
+    fun aPlayerThatStopsJustAfterVerificationIsCreditedToTheMethodThatWasTried() = runTest {
+        val fixture = PlaybackFixture(testScheduler)
+        fixture.backend.sessionAction = { true }
+        var readsAtDeadline = 0
+        fixture.backend.observeHook = { backend ->
+            if (fixture.clock.elapsedRealtime() == PlaybackFixture.BASE_ELAPSED + VERIFICATION_WINDOW) {
+                readsAtDeadline += 1
+                if (readsAtDeadline > 1) backend.playing = false
+            }
+        }
+        val result = fixture.coordinator.stop(fixture.run(), AppSettings(), fixture.token) {}
+
+        assertThat(result.status).isEqualTo(StopStatus.STOPPED)
+        assertThat(result.method).isEqualTo(StopMethod.MEDIA_SESSION)
+        assertThat(fixture.backend.focusCalls).isEqualTo(0)
+        assertThat(fixture.backend.keyCalls).isEqualTo(0)
+    }
+
+    @Test
     fun callOrAlarmDefersWithoutFocusOrKeys() = runTest {
         val fixture = PlaybackFixture(testScheduler)
         fixture.backend.interruption = Interruption.ALARM
@@ -197,6 +216,7 @@ class PlaybackPipelineTest {
 
     private companion object {
         const val FOCUS_DELAY = 500L
+        const val VERIFICATION_WINDOW = 3 * TimerLimits.SECOND
         const val KEY_VERIFICATION_TOTAL = 6 * TimerLimits.SECOND
         const val RESUME_AFTER = TimerLimits.SECOND
         const val WATCHDOG_POLL = 250L

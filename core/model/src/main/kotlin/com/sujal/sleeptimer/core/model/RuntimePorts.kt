@@ -124,7 +124,9 @@ interface PlaybackBackend {
     fun isInteractive(): Boolean
 }
 
-data class FadeOutcome(val record: VolumeRecord?, val aborted: Boolean = false)
+data class FadeOutcome(val record: VolumeRecord?, val status: FadeStatus = FadeStatus.COMPLETED) {
+    val aborted: Boolean get() = status == FadeStatus.INTERRUPTED
+}
 
 interface PlaybackController {
     suspend fun observe(): PlaybackObservation

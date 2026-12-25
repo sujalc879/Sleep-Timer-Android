@@ -87,6 +87,16 @@ internal class FakePlaybackBackend(private val clock: Clock) : PlaybackBackend {
     val writes = mutableListOf<VolumeWrite>()
     val abandonedAt = mutableListOf<Long>()
 
+    fun reset() {
+        playing = true
+        remotePlaying = false
+        interruption = Interruption.NONE
+        volumeIndex = PlaybackFixture.ORIGINAL_VOLUME
+        route = PlaybackFixture.ROUTE
+        fixed = false
+        canControl = true
+    }
+
     override fun observe(): PlaybackObservation {
         observeHook(this)
         return PlaybackObservation(

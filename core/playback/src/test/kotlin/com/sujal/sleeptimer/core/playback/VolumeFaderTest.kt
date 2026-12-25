@@ -2,6 +2,7 @@ package com.sujal.sleeptimer.core.playback
 
 import com.google.common.truth.Truth.assertThat
 import com.sujal.sleeptimer.core.model.AppSettings
+import com.sujal.sleeptimer.core.model.FadeStatus
 import com.sujal.sleeptimer.core.model.Interruption
 import com.sujal.sleeptimer.core.model.OutputRoute
 import com.sujal.sleeptimer.core.model.StopStatus
@@ -69,17 +70,44 @@ class VolumeFaderTest {
     }
 
     @Test
-    fun unknownRouteFixedVolumeOrUnobservableRemoteStateSkipsFade() = runTest {
+    fun anIneligibleOutputSkipsTheFadeAndSaysWhy() = runTest {
         val fixture = PlaybackFixture(testScheduler)
-        fixture.backend.route = null
-        assertThat(fixture.coordinator.fade(fixture.run(), AppSettings(), fixture.token) {}.record).isNull()
-        fixture.backend.route = PlaybackFixture.ROUTE
-        fixture.backend.fixed = true
-        assertThat(fixture.coordinator.fade(fixture.run(), AppSettings(), fixture.token) {}.record).isNull()
-        fixture.backend.fixed = false
-        fixture.backend.remoteObservable = false
-        assertThat(fixture.coordinator.fade(fixture.run(), AppSettings(), fixture.token) {}.record).isNull()
+        val cases = listOf<Triple<String, FadeStatus, FakePlaybackBackend.() -> Unit>>(
+            Triple("unknown_output", FadeStatus.UNAVAILABLE) { route = null },
+            Triple("fixed_volume", FadeStatus.UNAVAILABLE) { fixed = true },
+            Triple("no_audio_control", FadeStatus.UNAVAILABLE) { canControl = false },
+            Triple("call_or_alarm", FadeStatus.UNAVAILABLE) { interruption = Interruption.ALARM },
+            Triple("remote_playing", FadeStatus.UNAVAILABLE) { remotePlaying = true },
+            Triple("nothing_playing", FadeStatus.NOT_NEEDED) { playing = false },
+            Triple("already_lowest", FadeStatus.NOT_NEEDED) { volumeIndex = PlaybackFixture.MINIMUM_VOLUME },
+        )
+        cases.forEach { (reason, status, change) ->
+            fixture.backend.reset()
+            fixture.backend.change()
+            val outcome = fixture.coordinator.fade(fixture.run(), AppSettings(), fixture.token) {}
+            assertThat(outcome.record).isNull()
+            assertThat(outcome.status).isEqualTo(status)
+            assertThat(fixture.diagnostics.last()).isEqualTo("fade_skipped:$reason")
+        }
         assertThat(fixture.backend.writes).isEmpty()
+    }
+
+    @Test
+    fun fadeAndRestoreDoNotNeedNotificationAccess() = runTest {
+        val fixture = PlaybackFixture(testScheduler)
+        fixture.backend.remoteObservable = false
+        val run = fixture.run(FADE_DURATION)
+        val faded = fixture.coordinator.fade(run, AppSettings(), fixture.token) {}
+
+        assertThat(faded.status).isEqualTo(FadeStatus.COMPLETED)
+        assertThat(fixture.backend.volumeIndex).isEqualTo(PlaybackFixture.MINIMUM_VOLUME)
+
+        val result = fixture.coordinator.stop(run.copy(fade = faded.record), AppSettings(), fixture.token) {}
+
+        assertThat(result.status).isEqualTo(StopStatus.STOPPED)
+        assertThat(result.localOnly).isTrue()
+        assertThat(fixture.backend.volumeIndex).isEqualTo(PlaybackFixture.ORIGINAL_VOLUME)
+        assertThat(fixture.backend.writes.last().playing).isFalse()
     }
 
     @Test
@@ -134,15 +162,25 @@ class VolumeFaderTest {
     }
 
     @Test
-    fun callOrLostAccessDuringCancellationPreventsVolumeIncrease() = runTest {
+    fun callOrChangedOutputDuringCancellationPreventsVolumeIncrease() = runTest {
         val fixture = PlaybackFixture(testScheduler)
         fixture.backend.volumeIndex = PlaybackFixture.FADED_VOLUME
         fixture.backend.interruption = Interruption.CALL
         assertThat(fixture.coordinator.recoverFade(fixture.record(), fixture.token, true)).isFalse()
         fixture.backend.interruption = Interruption.NONE
-        fixture.backend.remoteObservable = false
+        fixture.backend.route = OutputRoute("different-output")
         assertThat(fixture.coordinator.recoverFade(fixture.record(), fixture.token, true)).isFalse()
         assertThat(fixture.backend.writes).isEmpty()
+    }
+
+    @Test
+    fun losingNotificationAccessMidFadeDoesNotStrandALoweredVolume() = runTest {
+        val fixture = PlaybackFixture(testScheduler)
+        fixture.backend.volumeIndex = PlaybackFixture.FADED_VOLUME
+        fixture.backend.remoteObservable = false
+
+        assertThat(fixture.coordinator.recoverFade(fixture.record(), fixture.token, true)).isTrue()
+        assertThat(fixture.backend.volumeIndex).isEqualTo(PlaybackFixture.ORIGINAL_VOLUME)
     }
 
     private companion object {

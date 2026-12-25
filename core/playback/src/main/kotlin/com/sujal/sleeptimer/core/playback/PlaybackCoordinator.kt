@@ -66,7 +66,7 @@ class PlaybackCoordinator(
                 fader.rampCancellation(record, token)
             } else {
                 val observation = backend.observe()
-                if (observation.playing || observation.mustDefer || !observation.remoteObservable) {
+                if (observation.playing || observation.mustDefer) {
                     false
                 } else {
                     fader.restoreWhenQuiet(record, token)

@@ -89,6 +89,10 @@ enum class StopStatus { STOPPED, NOTHING_PLAYING, FAILED, DEFERRED, INTERRUPTED,
 @Serializable
 enum class StopMethod { NONE, MEDIA_SESSION, AUDIO_FOCUS, MEDIA_KEY }
 
+/** What happened to the fade before a stop. INTERRUPTED covers volume, output and call changes during the fade. */
+@Serializable
+enum class FadeStatus { COMPLETED, INTERRUPTED, UNAVAILABLE, NOT_NEEDED }
+
 @Serializable
 data class StopResult(
     val status: StopStatus,
@@ -98,6 +102,7 @@ data class StopResult(
     val detail: String = "",
     val isTest: Boolean = false,
     val localOnly: Boolean = false,
+    val fade: FadeStatus? = null,
 )
 
 @Serializable

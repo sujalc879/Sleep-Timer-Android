@@ -9,13 +9,19 @@ import android.view.KeyEvent
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.collect.ImmutableList
 import com.google.common.truth.Truth.assertThat
+import com.sujal.sleeptimer.core.model.AppSettings
 import com.sujal.sleeptimer.core.model.Clock
 import com.sujal.sleeptimer.core.model.Diagnostics
+import com.sujal.sleeptimer.core.model.EffectGate
+import com.sujal.sleeptimer.core.model.FadeStatus
 import com.sujal.sleeptimer.core.model.FocusResult
 import com.sujal.sleeptimer.core.model.Interruption
 import com.sujal.sleeptimer.core.model.RuntimeCapabilities
 import com.sujal.sleeptimer.core.model.StartSource
 import com.sujal.sleeptimer.core.model.TimerRun
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
@@ -28,6 +34,7 @@ import org.robolectric.shadows.ShadowAudioManager
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [26, 35], application = Application::class)
+@OptIn(ExperimentalCoroutinesApi::class)
 class AndroidPlaybackBackendTest {
     private lateinit var audio: AudioManager
     private lateinit var shadowAudio: ShadowAudioManager
@@ -88,6 +95,23 @@ class AndroidPlaybackBackendTest {
     }
 
     @Test
+    fun aPlayerWithoutAudioAttributesIsOrdinaryMedia() {
+        capabilities.foregroundServiceActive = true
+        shadowAudio.setIsMusicActive(true)
+        shadowAudio.setActivePlaybackConfigurationsFor(listOf(AudioAttributes.Builder().build()))
+
+        assertThat(backend.observe().interruption).isEqualTo(Interruption.NONE)
+
+        shadowAudio.setActivePlaybackConfigurationsFor(
+            listOf(
+                AudioAttributes.Builder().build(),
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
+            ),
+        )
+        assertThat(backend.observe().interruption).isEqualTo(Interruption.ALARM)
+    }
+
+    @Test
     fun volumeFloorUsesCompatibilityBehaviorOnApi26() {
         shadowAudio.setStreamMinVolume(0)
         val observation = backend.observe()
@@ -122,15 +146,89 @@ class AndroidPlaybackBackendTest {
     }
 
     @Test
-    @Config(sdk = [35])
-    fun connectedOutputsAloneNeverDetermineRoute() {
-        val speaker = AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER).build()
-        val headphones = AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_WIRED_HEADPHONES).build()
-        shadowAudio.setOutputDevices(listOf(speaker, headphones))
+    @Config(sdk = [35, 37])
+    fun mediaRouteIsKnownOnAPhoneWithSeveralOutputsAndFollowsOnlyTheMediaOutput() {
+        val speaker = output(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
+        val headphones = output(AudioDeviceInfo.TYPE_WIRED_HEADPHONES)
+        shadowAudio.setOutputDevices(listOf(output(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE), speaker))
         shadowAudio.setAudioDevicesForAttributes(AndroidFocusOwner.MEDIA_ATTRIBUTES, ImmutableList.of(speaker))
+        val onSpeaker = backend.observe().volume?.route
+        assertThat(onSpeaker).isNotNull()
+
+        shadowAudio.setOutputDevices(listOf(output(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE), speaker, headphones))
+        assertThat(backend.observe().volume?.route).isEqualTo(onSpeaker)
+
+        shadowAudio.setAudioDevicesForAttributes(AndroidFocusOwner.MEDIA_ATTRIBUTES, ImmutableList.of(headphones))
+        assertThat(backend.observe().volume?.route).isNotEqualTo(onSpeaker)
+    }
+
+    @Test
+    @Config(sdk = [26, 31])
+    fun beforeTheRoutingQueryAnyChangeOfConnectedOutputsIsADifferentRoute() {
+        val speaker = output(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
+        shadowAudio.setOutputDevices(listOf(output(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE), speaker))
+        val alone = backend.observe().volume?.route
+        assertThat(alone).isNotNull()
+        assertThat(backend.observe().volume?.route).isEqualTo(alone)
+
+        val headset = output(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
+        shadowAudio.setOutputDevices(listOf(output(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE), speaker, headset))
+        assertThat(backend.observe().volume?.route).isNotEqualTo(alone)
+    }
+
+    @Test
+    @Config(sdk = [26, 35])
+    fun noReportedOutputLeavesTheRouteUnknown() {
+        shadowAudio.setOutputDevices(emptyList())
 
         assertThat(backend.observe().volume?.route).isNull()
     }
+
+    /** The configuration nearly every phone has: several outputs and no notification access. */
+    @Test
+    @Config(sdk = [26, 31, 35, 37])
+    fun defaultPhoneFadesTheRealMusicStreamAndRestoresItOnlyAfterSilence() = runTest {
+        val clock = object : Clock by TestClock {
+            override fun elapsedRealtime(): Long = testScheduler.currentTime
+        }
+        capabilities.foregroundServiceActive = true
+        capabilities.foregroundServiceHasWhileInUse = true
+        val speaker = output(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
+        shadowAudio.setOutputDevices(listOf(output(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE), speaker))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            shadowAudio.setAudioDevicesForAttributes(AndroidFocusOwner.MEDIA_ATTRIBUTES, ImmutableList.of(speaker))
+        }
+        shadowAudio.setIsMusicActive(true)
+        shadowAudio.setActivePlaybackConfigurationsFor(listOf(AndroidFocusOwner.MEDIA_ATTRIBUTES))
+        shadowAudio.setStreamMinVolume(0)
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, ORIGINAL_INDEX, 0)
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val coordinator = PlaybackCoordinator(
+            AndroidPlaybackBackend(context, capabilities, clock, Diagnostics {}),
+            clock,
+            Diagnostics {},
+            StandardTestDispatcher(testScheduler),
+        )
+        val token = EffectGate().next()
+        val run = run().copy(endElapsed = FADE_MILLIS)
+
+        val faded = coordinator.fade(run, AppSettings(fadeMillis = FADE_MILLIS), token) {}
+
+        assertThat(coordinator.observe().remoteObservable).isFalse()
+        assertThat(faded.status).isEqualTo(FadeStatus.COMPLETED)
+        assertThat(audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+            .isEqualTo(if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) 1 else 0)
+
+        shadowAudio.setIsMusicActive(false)
+        shadowAudio.setActivePlaybackConfigurationsFor(emptyList())
+        val stoppedAt = testScheduler.currentTime
+        coordinator.stop(run.copy(fade = faded.record), AppSettings(), token) {}
+
+        assertThat(audio.getStreamVolume(AudioManager.STREAM_MUSIC)).isEqualTo(ORIGINAL_INDEX)
+        assertThat(testScheduler.currentTime - stoppedAt).isAtLeast(SILENCE_BEFORE_RESTORE)
+    }
+
+    private fun output(type: Int): AudioDeviceInfo = AudioDeviceInfoBuilder.newBuilder().setType(type).build()
 
     private fun run(): TimerRun = TimerRun(
         id = "run",
@@ -150,5 +248,7 @@ class AndroidPlaybackBackendTest {
     private companion object {
         const val ORIGINAL_INDEX = 6
         const val FADED_INDEX = 2
+        const val FADE_MILLIS = 15_000L
+        const val SILENCE_BEFORE_RESTORE = 2_500L
     }
 }

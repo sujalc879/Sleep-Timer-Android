@@ -35,34 +35,35 @@ internal class PlaybackStopper(
             }
             return result(StopStatus.NOTHING_PLAYING, detail = detail)
         }
-        val firstAttempt = clock.elapsedRealtime()
-        diagnostics.record("playback_attempt_late_ms:${firstAttempt - run.endElapsed}")
-        val stopped = attemptPipeline(run, token, probe, firstAttempt)
+        val attempt = Attempt(clock.elapsedRealtime())
+        diagnostics.record("playback_attempt_late_ms:${attempt.startedElapsed - run.endElapsed}")
+        val stopped = attemptPipeline(run, token, probe, attempt)
         diagnostics.record(
             "playback_verification:${stopped.status}:late_ms=${clock.elapsedRealtime() - run.endElapsed}",
         )
         if (stopped.status != StopStatus.STOPPED || backend.isInteractive()) return stopped
-        return watchdog(token, probe, stopped)
+        return watchdog(token, probe, attempt, stopped)
     }
 
     private suspend fun attemptPipeline(
         run: TimerRun,
         token: EffectToken,
         probe: Probe,
-        firstAttempt: Long,
+        attempt: Attempt,
     ): StopResult {
         val paused = token.guarded { if (!probe.read().mustDefer) backend.pauseSessions() else false } == true
         if (paused) {
-            verificationResult(waitForInactive(token, probe), StopMethod.MEDIA_SESSION, firstAttempt)?.let { return it }
+            attempt.method = StopMethod.MEDIA_SESSION
+            verificationResult(waitForInactive(token, probe), attempt)?.let { return it }
         }
-        tryFocus(run, token, probe, firstAttempt)?.let { return it }
-        return tryKeys(token, probe, firstAttempt)
+        tryFocus(run, token, probe, attempt)?.let { return it }
+        return tryKeys(token, probe, attempt)
     }
 
-    private suspend fun tryFocus(run: TimerRun, token: EffectToken, probe: Probe, firstAttempt: Long): StopResult? {
+    private suspend fun tryFocus(run: TimerRun, token: EffectToken, probe: Probe, attempt: Attempt): StopResult? {
         val beforeFocus = probe.read()
-        if (beforeFocus.mustDefer) return result(StopStatus.DEFERRED, firstAttempt = firstAttempt)
-        if (probe.inactive(beforeFocus)) return result(StopStatus.STOPPED, firstAttempt = firstAttempt)
+        if (beforeFocus.mustDefer) return result(StopStatus.DEFERRED, attempt)
+        if (probe.inactive(beforeFocus)) return result(StopStatus.STOPPED, attempt)
         if (canRequestFocus(beforeFocus, run)) {
             val focus = token.guarded {
                 val current = probe.read()
@@ -74,8 +75,8 @@ internal class PlaybackStopper(
             } ?: return result(StopStatus.CANCELLED)
             diagnostics.record("audio_focus_${focus.name.lowercase()}")
             if (focus != FocusResult.FAILED) {
-                verificationResult(waitForInactive(token, probe, run.id), StopMethod.AUDIO_FOCUS, firstAttempt)
-                    ?.let { return it }
+                attempt.method = StopMethod.AUDIO_FOCUS
+                verificationResult(waitForInactive(token, probe, run.id), attempt)?.let { return it }
             }
         }
         return null
@@ -86,20 +87,17 @@ internal class PlaybackStopper(
         return observation.interruption == Interruption.NONE && observable && backend.canControlAudio(run)
     }
 
-    private suspend fun tryKeys(token: EffectToken, probe: Probe, firstAttempt: Long): StopResult {
+    private suspend fun tryKeys(token: EffectToken, probe: Probe, attempt: Attempt): StopResult {
         repeat(KEY_ATTEMPTS) {
             val beforeKey = probe.read()
             if (!token.isValid()) return result(StopStatus.CANCELLED)
-            if (beforeKey.mustDefer) return result(StopStatus.DEFERRED, firstAttempt = firstAttempt)
-            if (probe.inactive(beforeKey)) return result(StopStatus.STOPPED, firstAttempt = firstAttempt)
+            if (beforeKey.mustDefer) return result(StopStatus.DEFERRED, attempt)
+            if (probe.inactive(beforeKey)) return result(StopStatus.STOPPED, attempt)
             token.guarded { if (!probe.read().mustDefer) backend.dispatchPause() }
-            verificationResult(waitForInactive(token, probe), StopMethod.MEDIA_KEY, firstAttempt)?.let { return it }
+            attempt.method = StopMethod.MEDIA_KEY
+            verificationResult(waitForInactive(token, probe), attempt)?.let { return it }
         }
-        return result(
-            StopStatus.FAILED,
-            detail = "Playback could not be confirmed stopped",
-            firstAttempt = firstAttempt,
-        )
+        return result(StopStatus.FAILED, attempt, "Playback could not be confirmed stopped")
     }
 
     private suspend fun waitForInactive(token: EffectToken, probe: Probe, focusOwner: String? = null): Verification {
@@ -117,12 +115,12 @@ internal class PlaybackStopper(
         return Verification.CANCELLED
     }
 
-    private suspend fun watchdog(token: EffectToken, probe: Probe, stopped: StopResult): StopResult {
+    private suspend fun watchdog(token: EffectToken, probe: Probe, attempt: Attempt, stopped: StopResult): StopResult {
         val deadline = clock.elapsedRealtime() + WATCHDOG_WINDOW
         while (token.isValid() && !backend.isInteractive() && clock.elapsedRealtime() < deadline) {
             currentCoroutineContext().ensureActive()
             val observation = probe.read()
-            if (observation.mustDefer) return result(StopStatus.DEFERRED, firstAttempt = stopped.firstAttemptElapsed)
+            if (observation.mustDefer) return result(StopStatus.DEFERRED, attempt)
             if (!probe.inactive(observation)) {
                 token.guarded {
                     if (!backend.isInteractive() && !probe.read().mustDefer) backend.pauseSessions()
@@ -140,38 +138,33 @@ internal class PlaybackStopper(
         }
         if (!token.isValid()) return result(StopStatus.CANCELLED)
         val final = probe.read()
-        if (final.mustDefer) return result(StopStatus.DEFERRED, firstAttempt = stopped.firstAttemptElapsed)
+        if (final.mustDefer) return result(StopStatus.DEFERRED, attempt)
         return if (probe.inactive(final)) {
             stopped
         } else {
-            result(
-                StopStatus.FAILED,
-                detail = "Playback resumed or remote state became unavailable",
-                firstAttempt = stopped.firstAttemptElapsed,
-            )
+            result(StopStatus.FAILED, attempt, "Playback resumed or remote state became unavailable")
         }
     }
 
-    private fun verificationResult(verification: Verification, method: StopMethod, firstAttempt: Long): StopResult? =
-        when (verification) {
-            Verification.INACTIVE -> result(StopStatus.STOPPED, method, firstAttempt = firstAttempt)
-            Verification.DEFERRED -> result(StopStatus.DEFERRED, firstAttempt = firstAttempt)
-            Verification.CANCELLED -> result(StopStatus.CANCELLED)
-            Verification.ACTIVE -> null
-        }
+    private fun verificationResult(verification: Verification, attempt: Attempt): StopResult? = when (verification) {
+        Verification.INACTIVE -> result(StopStatus.STOPPED, attempt)
+        Verification.DEFERRED -> result(StopStatus.DEFERRED, attempt)
+        Verification.CANCELLED -> result(StopStatus.CANCELLED)
+        Verification.ACTIVE -> null
+    }
 
-    private fun result(
-        status: StopStatus,
-        method: StopMethod = StopMethod.NONE,
-        detail: String = "",
-        firstAttempt: Long? = null,
-    ): StopResult = StopResult(
+    private fun result(status: StopStatus, attempt: Attempt? = null, detail: String = ""): StopResult = StopResult(
         status = status,
-        method = method,
+        method = attempt?.method?.takeIf { status == StopStatus.STOPPED } ?: StopMethod.NONE,
         completedElapsed = clock.elapsedRealtime(),
-        firstAttemptElapsed = firstAttempt,
+        firstAttemptElapsed = attempt?.startedElapsed,
         detail = detail,
     )
+
+    /** The last method tried, so a player that stops just after its verification window is credited correctly. */
+    private class Attempt(val startedElapsed: Long) {
+        var method = StopMethod.NONE
+    }
 
     private class Probe(private val backend: PlaybackBackend) {
         private var observedRemote = false

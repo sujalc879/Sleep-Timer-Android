@@ -9,6 +9,7 @@ import com.sujal.sleeptimer.core.model.Clock
 import com.sujal.sleeptimer.core.model.Diagnostics
 import com.sujal.sleeptimer.core.model.EffectToken
 import com.sujal.sleeptimer.core.model.FadeOutcome
+import com.sujal.sleeptimer.core.model.FadeStatus
 import com.sujal.sleeptimer.core.model.Interruption
 import com.sujal.sleeptimer.core.model.OutputRoute
 import com.sujal.sleeptimer.core.model.PlaybackController
@@ -187,7 +188,33 @@ class TimerEngineCommandTest {
         assertThat(f.snapshot.phase).isEqualTo(TimerPhase.FINISHED)
         assertThat(f.playback.stopTimes).containsExactly(TEST_SECONDS)
         assertThat(f.playback.fadeStartedAt).containsExactly(TEST_FADE_START)
+        assertThat(f.snapshot.lastTestResult?.fade).isEqualTo(FadeStatus.COMPLETED)
         assertThat(f.wakes.active).isEqualTo(0)
+        f.engine.close()
+    }
+
+    @Test
+    fun aRejectedFadeIsReportedAndNeverDelaysTheStop() = runTest {
+        val f = fixture()
+        f.playback.fadeFailure = SecurityException("volume rejected")
+        f.send(TimerCommand.StartTest(true, "rejected"))
+        advanceTimeBy(TEST_SECONDS)
+        runCurrent()
+        assertThat(f.playback.stopTimes).containsExactly(TEST_SECONDS)
+        assertThat(f.snapshot.lastResult?.status).isEqualTo(StopStatus.STOPPED)
+        assertThat(f.snapshot.lastResult?.fade).isEqualTo(FadeStatus.UNAVAILABLE)
+        f.engine.close()
+    }
+
+    @Test
+    fun noFadeIsReportedWhenItIsTurnedOff() = runTest {
+        val f = fixture(preferences = AppSettings(fadeMillis = 0))
+        f.send(TimerCommand.StartTest(true, "no-fade"))
+        advanceTimeBy(TEST_SECONDS)
+        runCurrent()
+        assertThat(f.playback.fadeStartedAt).isEmpty()
+        assertThat(f.snapshot.lastResult?.status).isEqualTo(StopStatus.STOPPED)
+        assertThat(f.snapshot.lastResult?.fade).isNull()
         f.engine.close()
     }
 
@@ -627,6 +654,7 @@ private class Fixture(
     }
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 private class FakeClock(private val scheduler: TestCoroutineScheduler, private val boot: Int, var offset: Long) :
     Clock {
     var wallOffset = 0L
@@ -699,6 +727,7 @@ private class FakePlayback(private val clock: Clock, private val store: MemorySn
     var playing = true
     var resumesImmediately = false
     var fadeBlock: CompletableDeferred<Unit>? = null
+    var fadeFailure: Exception? = null
     var stopBlock: CompletableDeferred<Unit>? = null
     val fadeStartedAt = mutableListOf<Long>()
     val stopTimes = mutableListOf<Long>()
@@ -712,6 +741,7 @@ private class FakePlayback(private val clock: Clock, private val store: MemorySn
         onRecord: suspend (VolumeRecord?) -> Unit,
     ): FadeOutcome {
         if (run.fade != null) return FadeOutcome(run.fade)
+        fadeFailure?.let { throw it }
         fadeStartedAt.add(clock.elapsedRealtime())
         val record = volumeRecord().copy(expiresElapsed = run.endElapsed + TimerLimits.RESTORE_WINDOW)
         onRecord(record)

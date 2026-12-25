@@ -52,8 +52,13 @@ internal class AndroidPlaybackProbe(
         val usages = manager.activePlaybackConfigurations.map { it.audioAttributes.usage }
         return when {
             usages.any { it in ALARM_USAGES } -> Interruption.ALARM
+
             usages.any { it in CALL_USAGES } -> Interruption.CALL
-            musicPlaying && (usages.isEmpty() || AudioAttributes.USAGE_UNKNOWN in usages) -> Interruption.UNKNOWN
+
+            // Without any configuration an alarm could be sounding unseen. A listed USAGE_UNKNOWN player is ordinary
+            // media: Android plays it on the music stream, and it is what a plain MediaPlayer reports (D079).
+            musicPlaying && usages.isEmpty() -> Interruption.UNKNOWN
+
             else -> Interruption.NONE
         }
     }
@@ -75,23 +80,35 @@ internal class AndroidPlaybackProbe(
         )
     }
 
-    private fun route(manager: AudioManager): OutputRoute? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
-        return try {
-            // A connected-device list alone is not the player's route. Accept only a singleton
-            // output topology which also agrees with the public media-routing prediction.
-            val connected = manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).filter { it.isSink }
-            val device = connected.singleOrNull() ?: return null
-            if (device.type == AudioDeviceInfo.TYPE_UNKNOWN) return null
-            val anticipated = manager.getAudioDevicesForAttributes(AndroidFocusOwner.MEDIA_ATTRIBUTES)
-            if (anticipated.singleOrNull()?.id != device.id) return null
-            OutputRoute("${clock.bootCount()}:${device.id}:${device.type}")
-        } catch (_: RuntimeException) {
-            null
+    /**
+     * Identifies the output whose music volume is being read and written. Android keeps one STREAM_MUSIC index per
+     * output and applies get/setStreamVolume to the one it routes media to, so this is the media stream's output
+     * rather than a claim about one player's private route (D078). Device ids change on reconnection, so even a brief
+     * disconnect counts as a different output. An unknown answer skips the fade.
+     */
+    private fun route(manager: AudioManager): OutputRoute? = try {
+        val media = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            manager.getAudioDevicesForAttributes(AndroidFocusOwner.MEDIA_ATTRIBUTES)
+        } else {
+            emptyList()
         }
+        if (media.isNotEmpty()) {
+            identity("media", media)
+        } else {
+            // No routing query: any change to the connected outputs counts as a different output.
+            identity("connected", manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList())
+        }
+    } catch (_: RuntimeException) {
+        null
     }
 
+    private fun identity(kind: String, devices: List<AudioDeviceInfo>): OutputRoute? =
+        devices.map { "${it.type}-${it.id}" }.distinct().sorted().joinToString(",")
+            .takeIf { it.isNotEmpty() && it.length <= MAXIMUM_IDENTITY_LENGTH }
+            ?.let { OutputRoute("${clock.bootCount()}:$kind:$it") }
+
     private companion object {
+        const val MAXIMUM_IDENTITY_LENGTH = 400
         val CALL_MODES =
             setOf(AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION, AudioManager.MODE_RINGTONE)
         val ALARM_USAGES = setOf(AudioAttributes.USAGE_ALARM, AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
