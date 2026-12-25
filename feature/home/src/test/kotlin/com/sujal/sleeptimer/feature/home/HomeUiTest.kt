@@ -26,6 +26,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
@@ -264,6 +265,33 @@ class HomeUiTest {
         rule.onNodeWithContentDescription("Timer duration").performScrollTo().assertIsDisplayed()
         rule.onNodeWithContentDescription("Start").performScrollTo().assertIsDisplayed()
         rule.onNodeWithContentDescription("Nightly").performScrollTo().assertIsDisplayed()
+    }
+
+    /** A 360 x 640 dp phone leaves 568 dp for the app between the status bar and three-button navigation. */
+    @Test
+    @Config(qualifiers = "w360dp-h568dp-mdpi")
+    fun aSmallPhoneShowsStartAndStopWithoutScrolling() {
+        var state by mutableStateOf(homeFixture())
+        rule.setContent { SleepTimerTheme(dynamicColor = false) { HomeScreen(state, homeActions(), {}) } }
+        listOf("Timer duration", "Custom", "Start", "Nightly").forEach { assertFullyVisible(it) }
+
+        rule.runOnIdle {
+            state = state.copy(
+                runId = "run",
+                remainingMillis = 24 * TimerLimits.MINUTE,
+                progress = 0.8f,
+                shakeMonitoringActive = true,
+            )
+        }
+        listOf("Time remaining", "Stop").forEach { assertFullyVisible(it) }
+    }
+
+    private fun assertFullyVisible(description: String) {
+        val root = rule.onRoot().fetchSemanticsNode().boundsInWindow
+        val node = rule.onNodeWithContentDescription(description).assertIsDisplayed().fetchSemanticsNode()
+        assertThat(node.boundsInWindow.top).isAtLeast(root.top)
+        // Clipped bounds stop at the edge, so compare the laid-out position and size.
+        assertThat(node.positionInWindow.y + node.size.height).isAtMost(root.bottom)
     }
 
     @Test fun customValidatesUpperBoundAndStartsTheExactChosenDuration() {

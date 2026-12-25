@@ -78,7 +78,7 @@ fun SleepTimerDial(
             val animate = ValueAnimator.areAnimatorsEnabled()
             CircularWavyProgressIndicator(
                 progress = { presentation.progress.coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxSize().padding(10.dp).clearAndSetSemantics {},
+                modifier = Modifier.fillMaxSize().padding(3.dp).clearAndSetSemantics {},
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.secondaryContainer,
                 stroke = stroke,

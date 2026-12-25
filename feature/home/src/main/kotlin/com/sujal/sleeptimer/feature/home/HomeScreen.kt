@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -95,8 +96,8 @@ private fun HomeContent(
         val wide =
             maxWidth >= EXPANDED_WIDTH.dp ||
                 (maxHeight < COMPACT_HEIGHT.dp && maxWidth >= 480.dp && !posture.isTabletop)
-        val dialSize = minOf(306.dp, if (wide) (maxWidth - 56.dp) / 2 else maxWidth - 32.dp)
-        val bodyHeight = maxOf(maxHeight, minimumHomeHeight(wide, LocalDensity.current.fontScale >= LARGE_FONT_SCALE))
+        val largeText = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
+        val dialSize = dialSize(wide, largeText, maxWidth, maxHeight)
         val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<Rect>()
         val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
         SharedTransitionLayout(Modifier.fillMaxSize()) {
@@ -123,9 +124,8 @@ private fun HomeContent(
                     boundsTransform = { _, _ -> spatial },
                 )
                 val current = if (running == state.running) Modifier else Modifier.clearAndSetSemantics {}
-                val content = current.fillMaxWidth().verticalScroll(
-                    rememberScrollState(),
-                ).height(bodyHeight).padding(16.dp)
+                val content = current.fillMaxWidth().verticalScroll(rememberScrollState())
+                    .bodyHeight(wide, largeText, maxHeight).padding(16.dp)
                 if (panes == null) {
                     HomePanels(
                         branch,
@@ -219,21 +219,26 @@ private fun HomePanels(
             }
         }
     } else {
-        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        // Three groups share the spare height and scroll only when a short window or large text needs it.
+        Column(
+            modifier,
+            verticalArrangement = Arrangement.SpaceBetween,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             val controls = Modifier.padding(horizontal = controlsInset)
-            if (!running) StatusChips(state, actions)
-            Spacer(Modifier.weight(1f))
-            HomeDial(state, actions, dialModifier, liveState)
-            if (running) {
-                Spacer(Modifier.height(24.dp))
-                Box(controls) { RunningDetails(state) }
+            if (running) Spacer(Modifier) else StatusChips(state, actions)
+            Column(
+                Modifier.padding(vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                HomeDial(state, actions, dialModifier, liveState)
+                if (running) Box(controls) { RunningDetails(state) }
             }
-            Spacer(Modifier.weight(1f))
-            if (!running) {
-                Box(controls) { Presets(state, actions) }
-                Spacer(Modifier.height(28.dp))
+            Column(controls, verticalArrangement = Arrangement.spacedBy(28.dp)) {
+                if (!running) Presets(state, actions)
+                BottomActions(state, actions, running, primaryModifier, liveState)
             }
-            Box(controls) { BottomActions(state, actions, running, primaryModifier, liveState) }
         }
     }
 }
@@ -245,9 +250,22 @@ private fun controlsInset(width: Dp): Dp = if (width >= COMFORTABLE_WIDTH.dp) 8.
 
 private const val LARGE_FONT_SCALE = 1.5f
 
-private fun minimumHomeHeight(wide: Boolean, largeFont: Boolean) = when {
-    wide && largeFont -> 600.dp
-    wide -> 0.dp
-    largeFont -> 920.dp
-    else -> 660.dp
+/** Two panes fill the window. One column may grow past it and scroll. */
+private fun Modifier.bodyHeight(wide: Boolean, largeText: Boolean, height: Dp): Modifier = when {
+    !wide -> heightIn(min = height)
+    largeText -> height(maxOf(height, 600.dp))
+    else -> height(height)
+}
+
+private const val DIAL_WIDTH_FRACTION = 0.75f
+private const val DIAL_HEIGHT_FRACTION = 0.42f
+
+private fun dialSize(wide: Boolean, largeText: Boolean, width: Dp, height: Dp): Dp = when {
+    wide -> minOf(306.dp, (width - 56.dp) / 2)
+
+    // Very large text needs the full width inside the ring, and the screen scrolls then anyway.
+    largeText -> minOf(width - 32.dp, 320.dp)
+
+    // Shrinks with the height left by the system bars, so Start stays visible on small phones (AGENTS.md section 7).
+    else -> minOf(width * DIAL_WIDTH_FRACTION, height * DIAL_HEIGHT_FRACTION, 320.dp).coerceAtLeast(200.dp)
 }
