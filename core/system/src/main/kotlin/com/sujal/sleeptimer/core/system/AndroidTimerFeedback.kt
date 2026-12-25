@@ -9,7 +9,6 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import android.provider.Settings
 import com.sujal.sleeptimer.core.model.Diagnostics
 import com.sujal.sleeptimer.core.model.TimerFeedback
 import com.sujal.sleeptimer.core.model.WarningMode
@@ -70,8 +69,8 @@ class AndroidTimerFeedback(context: Context, private val diagnostics: Diagnostic
 
     override fun isInteractive(): Boolean = power?.isInteractive ?: true
 
-    private fun canVibrate(): Boolean = vibrator?.hasVibrator() == true && audio?.mode == AudioManager.MODE_NORMAL &&
-        Settings.System.getInt(appContext.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) != 0
+    // Android applies the user's alarm-vibration settings. "Vibrate on tap" must not silence this warning (D080).
+    private fun canVibrate(): Boolean = vibrator?.hasVibrator() == true && audio?.mode == AudioManager.MODE_NORMAL
 
     private companion object {
         const val SOFT_PULSE_MILLIS = 35L

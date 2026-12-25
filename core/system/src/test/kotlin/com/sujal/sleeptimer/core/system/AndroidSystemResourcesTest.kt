@@ -56,28 +56,28 @@ class AndroidSystemResourcesTest {
 
     @Test
     @Suppress("DEPRECATION")
-    fun warningHonorsHapticPreferenceAndCallState() {
+    fun warningIsSilentDuringCallsButNotWhenOnlyVibrateOnTapIsOff() {
         val vibrator = vibrator()
         shadowOf(vibrator).setHasVibrator(true)
         val feedback = AndroidTimerFeedback(context, Diagnostics { })
+        val audio = context.getSystemService(AudioManager::class.java)!!
         Settings.System.putInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 0)
-        feedback.warning(WarningMode.SOFT)
-        assertThat(shadowOf(vibrator).isVibrating).isFalse()
 
-        Settings.System.putInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1)
-        context.getSystemService(AudioManager::class.java)!!.mode = AudioManager.MODE_IN_COMMUNICATION
+        audio.mode = AudioManager.MODE_IN_COMMUNICATION
         feedback.warning(WarningMode.STRONG)
         assertThat(shadowOf(vibrator).isVibrating).isFalse()
+
+        audio.mode = AudioManager.MODE_NORMAL
+        feedback.warning(WarningMode.SOFT)
+        assertThat(shadowOf(vibrator).isVibrating).isTrue()
     }
 
     @Test
     @Config(sdk = [35])
-    @Suppress("DEPRECATION")
     fun warningUsesAlarmVibrationWithoutBypassFlags() {
         val vibrator = vibrator()
         shadowOf(vibrator).setHasVibrator(true)
         shadowOf(vibrator).setHasAmplitudeControl(false)
-        Settings.System.putInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1)
         context.getSystemService(AudioManager::class.java)!!.mode = AudioManager.MODE_NORMAL
 
         AndroidTimerFeedback(context, Diagnostics { }).warning(WarningMode.SOFT)
