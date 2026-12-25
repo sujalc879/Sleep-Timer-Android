@@ -148,8 +148,9 @@ private const val THUMB_GAP = 9f
 private const val TOP_GAP = 3f
 private const val WAVE_FLATTEN_POINT = 0.03f
 
-/** Keeps the auto-sized countdown inside the ring on every dial size, including short landscape windows. */
+/** Keeps the text inside the ring on every dial size. The tall countdown needs more room beside the wave. */
 private const val TEXT_WIDTH_FRACTION = 0.72f
+private const val COUNTDOWN_WIDTH_FRACTION = 0.9f
 
 @Composable
 private fun DialText(presentation: DialPresentation) {
@@ -167,7 +168,7 @@ private fun DialText(presentation: DialPresentation) {
         } else {
             Text(
                 text = presentation.countdown,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth(COUNTDOWN_WIDTH_FRACTION),
                 style = TextStyle(fontSize = 72.sp, fontFeatureSettings = "tnum", letterSpacing = (-2).sp),
                 autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = 72.sp, stepSize = 1.sp),
                 maxLines = 1,
