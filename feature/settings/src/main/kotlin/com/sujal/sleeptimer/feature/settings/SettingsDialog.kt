@@ -11,4 +11,6 @@ internal enum class SettingsDialog {
     TILE_HELP,
     WIDGET_HELP,
     WIDGET_PICKER,
+    PRIVACY,
+    LICENSES,
 }

@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
@@ -105,6 +106,9 @@ fun SettingsRoute(
                 extend = { dialog = SettingsDialog.EXTEND }, warning = { dialog = SettingsDialog.WARNING },
                 battery = { dialog = SettingsDialog.BATTERY }, sessions = { dialog = SettingsDialog.SESSIONS },
                 diagnostics = { open(diagnosticsShareIntent(viewModel.diagnostics())) },
+                privacy = { dialog = SettingsDialog.PRIVACY },
+                source = { open(Intent(Intent.ACTION_VIEW, resources.getString(R.string.source_url).toUri())) },
+                licenses = { dialog = SettingsDialog.LICENSES },
             ),
             onBack,
         )
@@ -117,6 +121,15 @@ fun SettingsRoute(
             }, dismiss)
 
             SettingsDialog.NONE -> Unit
+
+            SettingsDialog.PRIVACY -> SettingsDocument(
+                stringResource(R.string.privacy),
+                stringArrayResource(R.array.privacy_policy).toList(),
+                dismiss,
+            )
+
+            SettingsDialog.LICENSES ->
+                SettingsDocument(stringResource(R.string.licenses), licenseParagraphs(), dismiss)
 
             SettingsDialog.EXTEND, SettingsDialog.WARNING -> SettingsPicker(dialog, state, { value ->
                 if (dialog == SettingsDialog.EXTEND) {

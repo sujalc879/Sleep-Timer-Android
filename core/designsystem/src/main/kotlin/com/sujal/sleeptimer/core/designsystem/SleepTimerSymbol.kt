@@ -38,6 +38,9 @@ enum class SleepTimerSymbol(internal val drawable: Int) {
     VIBRATION(R.drawable.ic_vibration),
     MORE(R.drawable.ic_more_horiz),
     SHARE(R.drawable.ic_share),
+    SHIELD(R.drawable.ic_shield),
+    CODE(R.drawable.ic_code),
+    DOCUMENT(R.drawable.ic_description),
 }
 
 private class SymbolVectors {

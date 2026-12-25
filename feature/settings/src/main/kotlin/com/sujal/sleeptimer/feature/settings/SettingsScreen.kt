@@ -55,6 +55,7 @@ fun SettingsScreen(
             startingSettings(state, actions)
             appearanceSettings(state, actions)
             reliabilitySettings(state, actions)
+            aboutSettings(actions)
         }
     }
 }
@@ -233,7 +234,7 @@ private fun LazyListScope.reliabilitySettings(state: SettingsUiState, actions: S
 }
 
 @Composable
-private fun SectionTitle(title: Int) {
+internal fun SectionTitle(title: Int) {
     Text(
         stringResource(title),
         Modifier.padding(start = 16.dp, top = 30.dp, bottom = 10.dp).semantics { heading() },

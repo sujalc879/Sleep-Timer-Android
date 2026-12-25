@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -117,6 +118,41 @@ class SettingsUiTest {
         assertThat(shares).isEqualTo(1)
     }
 
+    @Test fun aboutOffersThePrivacyPolicySourceCodeAndLicenses() {
+        val opened = mutableListOf<String>()
+        rule.setContent {
+            SleepTimerTheme(dynamicColor = false) {
+                SettingsScreen(
+                    SettingsUiState(),
+                    settingsActions(
+                        privacy = { opened += "privacy" },
+                        source = { opened += "source" },
+                        licenses = { opened += "licenses" },
+                    ),
+                    {},
+                )
+            }
+        }
+        listOf("Privacy policy", "Source code", "Open-source licenses").forEach { row ->
+            rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(row))
+            rule.onNodeWithText(row).assertIsDisplayed().performClick()
+        }
+        assertThat(opened).containsExactly("privacy", "source", "licenses").inOrder()
+    }
+
+    @Test fun bundledLicensesCoverApacheAndProtocolBuffers() {
+        rule.setContent {
+            SleepTimerTheme(dynamicColor = false) {
+                SettingsDocument("Open-source licenses", licenseParagraphs(), {})
+            }
+        }
+        rule.waitUntil {
+            rule.onAllNodesWithText("Protocol Buffers", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION").assertExists()
+        rule.onNodeWithText("Copyright 2008 Google Inc. All rights reserved.").assertExists()
+    }
+
     @Test fun extensionPickerExposesAllSupportedDurations() {
         var selected = 0
         rule.setContent {
@@ -136,4 +172,8 @@ internal fun settingsActions(
     sessions: () -> Unit = {},
     test: () -> Unit = {},
     diagnostics: () -> Unit = {},
-): SettingsActions = SettingsActions(change, {}, {}, test, {}, {}, {}, {}, {}, sessions, diagnostics)
+    privacy: () -> Unit = {},
+    source: () -> Unit = {},
+    licenses: () -> Unit = {},
+): SettingsActions =
+    SettingsActions(change, {}, {}, test, {}, {}, {}, {}, {}, sessions, diagnostics, privacy, source, licenses)

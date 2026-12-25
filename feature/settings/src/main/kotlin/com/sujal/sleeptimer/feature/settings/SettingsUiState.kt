@@ -25,4 +25,7 @@ data class SettingsActions(
     val battery: () -> Unit,
     val sessions: () -> Unit,
     val diagnostics: () -> Unit,
+    val privacy: () -> Unit,
+    val source: () -> Unit,
+    val licenses: () -> Unit,
 )
