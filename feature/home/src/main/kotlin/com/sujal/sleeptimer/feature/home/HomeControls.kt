@@ -2,6 +2,7 @@ package com.sujal.sleeptimer.feature.home
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -141,6 +142,7 @@ internal fun RunningDetails(state: HomeUiState) {
                                 ).toInt(),
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                 }
             }
@@ -154,7 +156,7 @@ internal fun RunningDetails(state: HomeUiState) {
             add(stringResource(R.string.pipeline_stop))
             if (state.settings.screenOff && state.screenLockAvailable) add(stringResource(R.string.pipeline_screen))
         }
-        val separator = if (LocalLayoutDirection.current == LayoutDirection.Rtl) " ‹ " else " › "
+        val separator = if (LocalLayoutDirection.current == LayoutDirection.Rtl) "  ‹  " else "  ›  "
         Text(
             steps.joinToString(separator),
             Modifier.fillMaxWidth(),
@@ -178,7 +180,7 @@ internal fun BottomActions(
     }
     Row(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (running) {
@@ -191,12 +193,9 @@ internal fun BottomActions(
                 Text(stringResource(R.string.reduce), textAlign = TextAlign.Center)
             }
         } else {
-            LabeledAction(
-                stringResource(R.string.custom),
-                SleepTimerSymbol.CLOCK,
-                actions.onCustom,
-                Modifier.weight(1f),
-            )
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                LabeledAction(stringResource(R.string.custom), SleepTimerSymbol.CLOCK, actions.onCustom)
+            }
         }
         SleepTimerPrimaryAction(
             running,
@@ -216,12 +215,9 @@ internal fun BottomActions(
                 )
             }
         } else {
-            LabeledAction(
-                stringResource(R.string.nightly),
-                SleepTimerSymbol.MOON,
-                actions.onNightly,
-                Modifier.weight(1f),
-            )
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                LabeledAction(stringResource(R.string.nightly), SleepTimerSymbol.MOON, actions.onNightly)
+            }
         }
     }
 }

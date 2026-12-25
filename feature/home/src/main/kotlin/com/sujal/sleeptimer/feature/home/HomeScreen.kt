@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sujal.sleeptimer.core.designsystem.SleepTimerHomeTopAppBar
 import com.sujal.sleeptimer.core.designsystem.SleepTimerIcon
@@ -135,6 +136,7 @@ private fun HomeContent(
                         Modifier.size(dialSize).then(dialModifier),
                         primaryModifier,
                         branchLive,
+                        controlsInset(maxWidth),
                     )
                 } else {
                     HingeHomePanels(branch, actions, running, panes, current, primaryModifier, dialModifier, branchLive)
@@ -189,6 +191,7 @@ private fun HomePanels(
     dialModifier: Modifier = Modifier,
     primaryModifier: Modifier = Modifier,
     liveState: HomeBranchState? = null,
+    controlsInset: Dp = 0.dp,
 ) {
     if (wide) {
         Row(
@@ -217,23 +220,28 @@ private fun HomePanels(
         }
     } else {
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+            val controls = Modifier.padding(horizontal = controlsInset)
             if (!running) StatusChips(state, actions)
-            if (!running) Spacer(Modifier.weight(1f)) else Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.weight(1f))
             HomeDial(state, actions, dialModifier, liveState)
             if (running) {
                 Spacer(Modifier.height(24.dp))
-                RunningDetails(state)
+                Box(controls) { RunningDetails(state) }
             }
             Spacer(Modifier.weight(1f))
             if (!running) {
-                Presets(state, actions)
+                Box(controls) { Presets(state, actions) }
                 Spacer(Modifier.height(28.dp))
             }
-            BottomActions(state, actions, running, primaryModifier, liveState)
+            Box(controls) { BottomActions(state, actions, running, primaryModifier, liveState) }
         }
     }
 }
 private const val EXPANDED_WIDTH = 600
+private const val COMFORTABLE_WIDTH = 360
+
+/** The design insets the controls 8 dp further than the title. Narrow phones need that room for labels. */
+private fun controlsInset(width: Dp): Dp = if (width >= COMFORTABLE_WIDTH.dp) 8.dp else 0.dp
 
 private const val LARGE_FONT_SCALE = 1.5f
 

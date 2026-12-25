@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -149,10 +148,13 @@ private const val THUMB_GAP = 9f
 private const val TOP_GAP = 3f
 private const val WAVE_FLATTEN_POINT = 0.03f
 
+/** Keeps the auto-sized countdown inside the ring on every dial size, including short landscape windows. */
+private const val TEXT_WIDTH_FRACTION = 0.72f
+
 @Composable
 private fun DialText(presentation: DialPresentation) {
     Column(
-        modifier = Modifier.width(230.dp).padding(horizontal = 4.dp).clearAndSetSemantics {},
+        modifier = Modifier.fillMaxWidth(TEXT_WIDTH_FRACTION).clearAndSetSemantics {},
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (presentation.message != null) {
