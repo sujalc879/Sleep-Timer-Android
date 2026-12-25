@@ -3,6 +3,11 @@
     <string name="test_method_session">Stopped using media-session pause.</string>
     <string name="test_method_focus">Stopped using audio focus.</string>
     <string name="test_method_key">Stopped using the media pause command.</string>
+    <string name="test_method_none">It stopped by itself.</string>
+    <string name="test_fade_completed">The volume faded out first.</string>
+    <string name="test_fade_interrupted">The fade-out ended early because the volume or audio output changed.</string>
+    <string name="test_fade_unavailable">The fade-out was skipped because this audio output doesn\'t allow it.</string>
+    <string name="test_local_only">Casting to another device can only be checked with notification access.</string>
     <string name="ready">Ready to stop playback</string>
     <plurals name="needs_fix"><item quantity="one">%d thing to fix</item><item quantity="other">%d things to fix</item></plurals>
     <string name="test">10 s test</string>
@@ -65,7 +70,6 @@
     <string name="test_title">10-second playback test</string>
     <string name="test_start">Start test</string>
     <string name="test_stopped">Your player stopped</string>
-    <string name="test_local_stopped">Local playback stopped</string>
     <string name="test_failed">Your player is still playing</string>
     <string name="test_fix">Try notification access and check battery settings. Cast playback cannot always be verified.</string>
     <string name="done">Done</string>

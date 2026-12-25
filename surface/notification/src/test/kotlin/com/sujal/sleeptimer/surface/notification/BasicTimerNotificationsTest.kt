@@ -10,9 +10,11 @@ import com.google.common.truth.Truth.assertThat
 import com.sujal.sleeptimer.core.model.AppSettings
 import com.sujal.sleeptimer.core.model.Clock
 import com.sujal.sleeptimer.core.model.Diagnostics
+import com.sujal.sleeptimer.core.model.FadeStatus
 import com.sujal.sleeptimer.core.model.OutputRoute
 import com.sujal.sleeptimer.core.model.SettingsStore
 import com.sujal.sleeptimer.core.model.StartSource
+import com.sujal.sleeptimer.core.model.StopMethod
 import com.sujal.sleeptimer.core.model.StopResult
 import com.sujal.sleeptimer.core.model.StopStatus
 import com.sujal.sleeptimer.core.model.TimerLimits
@@ -209,7 +211,7 @@ class BasicTimerNotificationsTest {
     }
 
     @Test
-    fun noPlaybackAndLocalOnlyResultsNeverClaimRemotePlayerSuccess() = runTest {
+    fun testResultsSayWhatStoppedAndWhatCouldNotBeChecked() = runTest {
         val factory =
             BasicTimerNotifications(
                 context,
@@ -225,10 +227,24 @@ class BasicTimerNotificationsTest {
         assertThat(
             manager.activeNotifications.single().notification.extras.getString(Notification.EXTRA_TITLE),
         ).isEqualTo("Nothing was playing")
-        factory.completed(StopResult(StopStatus.STOPPED, isTest = true, localOnly = true))
-        assertThat(
-            manager.activeNotifications.single().notification.extras.getString(Notification.EXTRA_TITLE),
-        ).isEqualTo("Local playback stopped")
+        factory.completed(
+            StopResult(
+                StopStatus.STOPPED,
+                StopMethod.AUDIO_FOCUS,
+                isTest = true,
+                localOnly = true,
+                fade = FadeStatus.COMPLETED,
+            ),
+        )
+        val stopped = manager.activeNotifications.single().notification.extras
+        assertThat(stopped.getString(Notification.EXTRA_TITLE)).isEqualTo("Your player stopped")
+        assertThat(stopped.getString(Notification.EXTRA_TEXT)).isEqualTo(
+            "Stopped using audio focus.\nThe volume faded out first.\n" +
+                "Casting to another device can only be checked with notification access.",
+        )
+        factory.completed(StopResult(StopStatus.STOPPED, isTest = true, completedElapsed = 2))
+        assertThat(manager.activeNotifications.single().notification.extras.getString(Notification.EXTRA_TEXT))
+            .isEqualTo("It stopped by itself.")
     }
 
     @Test fun cancellationWithoutFadeKeepsTheOngoingNotificationUntilServiceRemoval() = runTest {

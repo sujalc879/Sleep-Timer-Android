@@ -79,15 +79,8 @@ private fun ReadinessRow(title: String, status: String, onClick: () -> Unit) {
 
 private fun readinessResult(state: HomeUiState): Int = when (state.lastTest?.status) {
     null -> R.string.test_not_run
-
-    StopStatus.STOPPED -> if (state.lastTest.localOnly) {
-        R.string.test_local_stopped
-    } else {
-        R.string.test_stopped
-    }
-
+    StopStatus.STOPPED -> R.string.test_stopped
     StopStatus.NOTHING_PLAYING -> R.string.finished_quiet
-
     else -> R.string.test_failed
 }
 
