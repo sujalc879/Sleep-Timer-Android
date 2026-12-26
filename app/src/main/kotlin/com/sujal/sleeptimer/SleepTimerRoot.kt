@@ -25,6 +25,7 @@ fun SleepTimerRoot(
     appearance: WindowAppearance,
     onReady: () -> Unit,
     externalNavigation: Long = 0L,
+    onDarkTheme: (Boolean) -> Unit = {},
 ) {
     var homeVisible by remember { mutableStateOf(true) }
     var request by rememberSaveable { mutableStateOf(HomeRequest.NONE) }
@@ -52,6 +53,10 @@ fun SleepTimerRoot(
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.DARK -> true
         ThemeMode.LIGHT -> false
+    }
+    DisposableEffect(dark) {
+        onDarkTheme(dark)
+        onDispose {}
     }
     SleepTimerApp(
         homeContent = { onSettings ->
