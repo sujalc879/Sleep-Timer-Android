@@ -1,0 +1,33 @@
+Fall asleep to music, a podcast, an audiobook or a video. Sleep timer fades it out and stops it for you.
+
+Set the time with one turn of the dial, press Start and put your phone away. The timer keeps running with the screen off.
+
+WHAT IT DOES
+• Stops what is playing, in your music, podcast, audiobook and video apps and in your browser
+• Lowers the volume gently first, and puts it back once everything is quiet
+• Still awake? Shake your phone to add time
+• A soft vibration one minute before the end
+• Starts itself every night, if you like
+• Can lock your screen when playback stops
+• Timers from 1 minute to 12 hours
+
+MADE FOR ANDROID
+• Uses the colors of your wallpaper, with light and dark themes
+• Quick Settings tile, two home-screen widgets and app shortcuts
+• The time left in a notification, with buttons to extend or stop
+• Dims the screen while a timer runs, with no bright flashes at night
+• Works with TalkBack and large text
+
+CHECK IT YOURSELF
+Every player behaves a little differently. The built-in 10-second test shows whether yours really stops, and how.
+
+PRIVATE AND FREE
+• No ads, no account, no purchases
+• No internet permission, so your data cannot leave your phone
+• Open source: https://github.com/sujalc879/Sleep-Timer-Android
+
+GOOD TO KNOW
+• A few players ignore requests to stop. Turning on the optional notification access usually solves that, and it is needed to stop casting.
+• Some phones stop background apps to save power. The app shows you the setting to change on your phone.
+• Shaking works with the screen off in the last five minutes. Phones with a suitable motion sensor support it for the whole timer.
+• The option to turn the screen off uses Android's device administrator permission, only to lock the screen. After that, the next unlock needs your PIN, pattern or password. You can remove the permission in the app's settings at any time.
