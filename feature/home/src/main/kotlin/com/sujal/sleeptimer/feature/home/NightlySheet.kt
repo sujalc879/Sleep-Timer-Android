@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.sujal.sleeptimer.core.designsystem.SleepTimerConnectedChoices
@@ -75,7 +76,11 @@ internal fun NightlySheet(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Text(stringResource(R.string.nightly_title), style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    stringResource(R.string.nightly_title),
+                    Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.headlineSmall,
+                )
                 val enabledLabel = stringResource(R.string.nightly_enabled)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.nightly_enabled), Modifier.weight(1f))
@@ -134,9 +139,14 @@ internal fun NightlySheet(
 }
 
 @Composable
+private fun SheetSection(title: Int) {
+    Text(stringResource(title), Modifier.semantics { heading() }, color = MaterialTheme.colorScheme.primary)
+}
+
+@Composable
 private fun NightlyTime(hour: Int, minute: Int, keyboard: Boolean, onChange: (Int, Int) -> Unit, onToggle: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.start_time), color = MaterialTheme.colorScheme.primary)
+        SheetSection(R.string.start_time)
         Column(Modifier.horizontalScroll(rememberScrollState())) {
             SleepTimerTimePicker(hour, minute, keyboard, onChange)
         }
@@ -150,7 +160,7 @@ private fun NightlyTime(hour: Int, minute: Int, keyboard: Boolean, onChange: (In
 private fun NightlyDays(days: List<Int>, onChange: (List<Int>) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val locale = LocalConfiguration.current.locales[0]
-        Text(stringResource(R.string.repeat_days), color = MaterialTheme.colorScheme.primary)
+        SheetSection(R.string.repeat_days)
         val choices = DayOfWeek.entries.map {
             TimerChoice(
                 it.getDisplayName(TextStyle.NARROW, locale),
@@ -183,7 +193,7 @@ private fun NightlyDurationFields(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-        Text(stringResource(R.string.duration), color = MaterialTheme.colorScheme.primary)
+        SheetSection(R.string.duration)
         SleepTimerConnectedChoices(
             PRESET_MINUTES.map { TimerChoice(stringResource(R.string.preset, it), it) },
             if (custom) emptySet() else setOf((duration / TimerLimits.MINUTE).toInt()),

@@ -17,6 +17,8 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.sujal.sleeptimer.core.model.StopStatus
 
@@ -37,7 +39,7 @@ internal fun ReadinessSheet(state: HomeUiState, onDismiss: () -> Unit, onFix: (R
             Text(
                 stringResource(R.string.readiness_title),
                 style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(8.dp),
+                modifier = Modifier.padding(8.dp).semantics { heading() },
             )
             ReadinessRow(
                 stringResource(R.string.exact_alarms),
@@ -64,9 +66,8 @@ internal fun ReadinessSheet(state: HomeUiState, onDismiss: () -> Unit, onFix: (R
                 onFix(ReadinessFix.SESSIONS)
             }
             ReadinessExtraRows(state, onFix)
-            val result = readinessResult(state)
-            ListItem(supportingContent = { Text(stringResource(result)) }) {
-                Text(stringResource(R.string.last_test))
+            ReadinessRow(stringResource(R.string.last_test), stringResource(readinessResult(state))) {
+                onFix(ReadinessFix.TEST)
             }
         }
     }

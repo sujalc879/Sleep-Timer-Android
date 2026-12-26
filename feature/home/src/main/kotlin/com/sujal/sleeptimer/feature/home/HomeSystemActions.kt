@@ -83,7 +83,7 @@ private fun readinessIntent(context: android.content.Context, item: ReadinessFix
 
     ReadinessFix.BATTERY -> Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
 
-    ReadinessFix.ADMIN, ReadinessFix.RUNTIME -> Intent(
+    ReadinessFix.ADMIN, ReadinessFix.RUNTIME, ReadinessFix.TEST -> Intent(
         Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
         "package:${context.packageName}".toUri(),
     )

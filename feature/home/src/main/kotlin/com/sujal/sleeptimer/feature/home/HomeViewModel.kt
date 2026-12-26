@@ -83,6 +83,7 @@ class HomeViewModel @Inject constructor(
             runId = run?.id,
             durationMillis = duration,
             remainingMillis = remaining,
+            endElapsedMillis = run?.endElapsed ?: 0,
             endWallMillis = clock.wallTimeMillis() + if (run == null) duration else remaining,
             progress = if (run ==
                 null

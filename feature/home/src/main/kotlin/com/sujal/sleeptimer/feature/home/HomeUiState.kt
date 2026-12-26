@@ -13,6 +13,7 @@ data class HomeUiState(
     val runId: String? = null,
     val durationMillis: Long = TimerLimits.DEFAULT_DURATION,
     val remainingMillis: Long = 0,
+    val endElapsedMillis: Long = 0,
     val endWallMillis: Long = 0,
     val progress: Float = 0f,
     val settings: AppSettings = AppSettings(),

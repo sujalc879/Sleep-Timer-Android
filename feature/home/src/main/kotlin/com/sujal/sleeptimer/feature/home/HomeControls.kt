@@ -65,9 +65,9 @@ internal fun HomeDial(
         else -> end
     }
     val spokenMinutes = (current.displayMillis / TimerLimits.MINUTE).toInt().coerceAtLeast(1)
-    val seconds = displaySeconds.toInt()
+    // TalkBack repeats a changed state of the focused dial, so the last minute must not count seconds.
     val spoken = if (current.running && current.displayMillis < TimerLimits.MINUTE) {
-        pluralStringResource(R.plurals.spoken_seconds, seconds, seconds)
+        stringResource(R.string.spoken_under_minute)
     } else {
         pluralStringResource(R.plurals.spoken_minutes, spokenMinutes, spokenMinutes)
     }
@@ -94,7 +94,7 @@ internal fun HomeDial(
 }
 
 @Composable
-private fun finishedMessage(result: StopResult?): String? = result?.let {
+internal fun finishedMessage(result: StopResult?): String? = result?.let {
     stringResource(
         when (it.status) {
             StopStatus.STOPPED -> R.string.finished_stopped

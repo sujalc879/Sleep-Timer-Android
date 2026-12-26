@@ -49,6 +49,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sujal.sleeptimer.core.designsystem.SleepTimerHomeTopAppBar
@@ -75,7 +77,9 @@ fun HomeScreen(
                 CircularProgressIndicator()
             }
         } else {
-            HomeContent(state, actions, posture, Modifier.fillMaxSize().padding(padding), liveState)
+            val announcement = timerAnnouncement(state, liveState)
+            val pane = Modifier.semantics { announcement?.let { paneTitle = it } }
+            HomeContent(state, actions, posture, pane.fillMaxSize().padding(padding), liveState)
         }
     }
 }

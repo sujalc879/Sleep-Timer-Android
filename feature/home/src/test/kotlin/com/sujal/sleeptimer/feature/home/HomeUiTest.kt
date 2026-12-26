@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsMatcher.Companion.keyIsDefined
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -38,6 +40,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.google.common.truth.Truth.assertThat
 import com.sujal.sleeptimer.core.designsystem.SleepTimerTheme
+import com.sujal.sleeptimer.core.model.StopResult
+import com.sujal.sleeptimer.core.model.StopStatus
 import com.sujal.sleeptimer.core.model.TimerLimits
 import com.sujal.sleeptimer.core.model.TimerPhase
 import java.util.Locale
@@ -63,6 +67,49 @@ class HomeUiTest {
         rule.onNodeWithText("Stopping playback", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("Canceling timer", useUnmergedTree = true).assertDoesNotExist()
     }
+
+    @Test fun talkBackHearsTimerEventsOnceAndNeverTheTickingCountdown() {
+        val live = mutableStateOf(homeFixture())
+        rule.setContent {
+            val layout by rememberHomeLayoutState(live)
+            SleepTimerTheme(dynamicColor = false) { HomeScreen(layout, homeActions(), {}, liveState = live) }
+        }
+        rule.onNode(keyIsDefined(SemanticsProperties.PaneTitle)).assertDoesNotExist()
+        val end = homeFixture().endWallMillis
+        val running = homeFixture().copy(
+            runId = "run",
+            phase = TimerPhase.RUNNING,
+            remainingMillis = 20 * TimerLimits.MINUTE,
+            endElapsedMillis = 1,
+        )
+        rule.runOnIdle { live.value = running }
+        assertAnnounced("Timer running. Ends at ${timeOf(end)}")
+        // A tick, even one that rounds the end time differently, is not a new event.
+        rule.runOnIdle {
+            live.value =
+                running.copy(remainingMillis = 19 * TimerLimits.MINUTE, endWallMillis = end + TimerLimits.MINUTE)
+        }
+        assertAnnounced("Timer running. Ends at ${timeOf(end)}")
+        val extended = end + 10 * TimerLimits.MINUTE
+        rule.runOnIdle { live.value = running.copy(endElapsedMillis = 2, endWallMillis = extended) }
+        assertAnnounced("Timer running. Ends at ${timeOf(extended)}")
+
+        rule.runOnIdle { live.value = running.copy(endElapsedMillis = 2, remainingMillis = 59 * TimerLimits.SECOND) }
+        assertAnnounced("Less than one minute left")
+        val dial = rule.onNodeWithContentDescription("Time remaining")
+        val spoken = dial.fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+        rule.runOnIdle { live.value = running.copy(endElapsedMillis = 2, remainingMillis = 58 * TimerLimits.SECOND) }
+        assertThat(dial.fetchSemanticsNode().config[SemanticsProperties.StateDescription]).isEqualTo(spoken)
+
+        rule.runOnIdle { live.value = homeFixture().copy(finished = StopResult(StopStatus.STOPPED)) }
+        assertAnnounced("Playback stopped")
+    }
+
+    private fun assertAnnounced(title: String) =
+        rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)).assertExists()
+
+    private fun timeOf(wall: Long): String =
+        android.text.format.DateFormat.getTimeFormat(rule.activity).format(java.util.Date(wall))
 
     @Test fun aLocaleChangeUpdatesTheRememberedCountdownDigits() {
         val base = Configuration(rule.activity.resources.configuration)
