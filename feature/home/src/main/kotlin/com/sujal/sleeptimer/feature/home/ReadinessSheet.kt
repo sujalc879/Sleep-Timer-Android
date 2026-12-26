@@ -29,6 +29,7 @@ import com.sujal.sleeptimer.core.model.StopStatus
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReadinessSheet(state: HomeUiState, onDismiss: () -> Unit, onFix: (ReadinessFix) -> Unit) {
+    if (state.interrupted) ClearResultNotification()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(

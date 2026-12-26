@@ -1,6 +1,10 @@
 package com.sujal.sleeptimer.feature.home
 
 import android.app.Application
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.NotificationManager.IMPORTANCE_LOW
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,11 +12,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import com.google.common.truth.Truth.assertThat
+import com.sujal.sleeptimer.core.designsystem.R
 import com.sujal.sleeptimer.core.designsystem.SleepTimerTheme
 import com.sujal.sleeptimer.core.model.FadeStatus
 import com.sujal.sleeptimer.core.model.StopMethod
 import com.sujal.sleeptimer.core.model.StopResult
 import com.sujal.sleeptimer.core.model.StopStatus
+import com.sujal.sleeptimer.core.timer.TimerNotificationIds
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,6 +52,22 @@ class TestDialogsTest {
         rule.onNodeWithText("Your player is still playing").assertIsDisplayed()
         rule.onNodeWithText("Stopped using audio focus.").assertDoesNotExist()
         rule.onNodeWithText(CAST_LIMIT).assertDoesNotExist()
+    }
+
+    @Test fun showingTheResultRemovesItsNotification() {
+        val manager = rule.activity.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(NotificationChannel("results", "Results", IMPORTANCE_LOW))
+        val notification = Notification.Builder(rule.activity, "results").setSmallIcon(R.drawable.ic_timer).build()
+        listOf(TimerNotificationIds.RUNNING, TimerNotificationIds.RESULT).forEach { manager.notify(it, notification) }
+
+        rule.setContent {
+            SleepTimerTheme(dynamicColor = false) {
+                TestDialogs(false, {}, {}, true, {}, StopResult(StopStatus.STOPPED, isTest = true))
+            }
+        }
+        rule.waitForIdle()
+
+        assertThat(manager.activeNotifications.map { it.id }).containsExactly(TimerNotificationIds.RUNNING)
     }
 
     private companion object {

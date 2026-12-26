@@ -7,12 +7,16 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
 import com.sujal.sleeptimer.core.model.FadeStatus
 import com.sujal.sleeptimer.core.model.StopMethod
 import com.sujal.sleeptimer.core.model.StopResult
 import com.sujal.sleeptimer.core.model.StopStatus
+import com.sujal.sleeptimer.core.timer.TimerNotificationIds
 
 @Composable
 internal fun TestDialogs(
@@ -34,6 +38,7 @@ internal fun TestDialogs(
             )
         }
         if (testResult) {
+            ClearResultNotification()
             AlertDialog(
                 onDismissRequest = onResultDismiss,
                 title = { Text(stringResource(testTitle(lastResult))) },
@@ -46,6 +51,13 @@ internal fun TestDialogs(
             )
         }
     }
+}
+
+/** The screen already says it, so the same result must not wait in the notification shade as well. */
+@Composable
+internal fun ClearResultNotification() {
+    val context = LocalContext.current
+    LaunchedEffect(context) { NotificationManagerCompat.from(context).cancel(TimerNotificationIds.RESULT) }
 }
 
 private fun testTitle(result: StopResult?): Int = when (result?.status) {
