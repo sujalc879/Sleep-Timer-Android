@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.sujal.sleeptimer.core.model.PlaybackController
 import com.sujal.sleeptimer.core.model.RuntimeCapabilities
+import com.sujal.sleeptimer.core.timer.SurfaceIntents
 import com.sujal.sleeptimer.core.timer.TimerAppScope
 import com.sujal.sleeptimer.core.timer.TimerGateway
 import com.sujal.sleeptimer.core.timer.TimerServiceIntents
@@ -49,6 +50,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        if (SurfaceIntents.isRepeatedLaunch(intent, savedInstanceState)) intent.action = Intent.ACTION_MAIN
         enableEdgeToEdge()
         splash.setKeepOnScreenCondition { !contentReady }
         val appearance = WindowAppearance(window)
@@ -109,10 +111,7 @@ class MainActivity : ComponentActivity() {
     fun settingsRefresh() = settingsViewModel.refresh()
 
     private fun handleSurfaceCommand() {
-        val request = com.sujal.sleeptimer.core.timer.SurfaceIntents.parse(
-            intent.action,
-            intent.getIntExtra(com.sujal.sleeptimer.core.timer.SurfaceIntents.MINUTES, -1),
-        ) ?: return
+        val request = SurfaceIntents.parse(intent.action, intent.getIntExtra(SurfaceIntents.MINUTES, -1)) ?: return
         intent.action = Intent.ACTION_MAIN
         externalNavigation++
         lifecycleScope.launch { surfaceLaunch.launch(request) }
