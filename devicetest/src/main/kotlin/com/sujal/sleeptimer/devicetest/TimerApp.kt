@@ -39,10 +39,7 @@ internal class TimerApp(private val device: UiDevice) {
     /** Returns the span in which the timer started: between the tap and the running screen. */
     fun startOneMinuteTimer(): LongRange {
         device.click(By.desc("Custom"))
-        waitUntil("two input fields") { device.findObjects(By.clazz(FIELD)).size == 2 }
-        val (hours, minutes) = device.findObjects(By.clazz(FIELD))
-        hours.text = "0"
-        minutes.text = "1"
+        device.typeOneMinute()
         val before = SystemClock.elapsedRealtime()
         device.click(By.text("Start"))
         device.find(By.desc("Stop"))
@@ -51,7 +48,7 @@ internal class TimerApp(private val device: UiDevice) {
 
     fun stopTimer() = device.click(By.desc("Stop"))
 
-    fun scheduleNightlyAt(time: LocalTime) {
+    fun scheduleOneNightlyMinuteAt(time: LocalTime) {
         device.click(By.desc("Nightly"))
         device.click(By.text("Start automatically"))
         device.click(By.text("Type the time"))
@@ -60,8 +57,11 @@ internal class TimerApp(private val device: UiDevice) {
         device.executeShellCommand("input text %02d".format(Locale.ROOT, time.hour))
         device.find(By.desc("for minutes"))
         device.executeShellCommand("input text %02d".format(Locale.ROOT, time.minute))
-        device.find(By.scrollable(true).hasDescendant(By.text("Nightly schedule")))
-            .scrollUntil(Direction.DOWN, Until.hasObject(By.text("Save")))
+        val sheet = device.find(By.scrollable(true).hasDescendant(By.text("Nightly schedule")))
+        sheet.scrollUntil(Direction.DOWN, Until.hasObject(By.text("Custom")))
+        device.click(By.text("Custom"))
+        device.typeOneMinute()
+        sheet.scrollUntil(Direction.DOWN, Until.hasObject(By.text("Save")))
         device.click(By.text("Save"))
         device.find(By.desc("Start").enabled(true))
     }
@@ -74,6 +74,14 @@ internal class TimerApp(private val device: UiDevice) {
     fun erase() {
         device.executeShellCommand("pm clear $PACKAGE")
     }
+}
+
+/** Fills the last two fields on the screen, hours and minutes. */
+private fun UiDevice.typeOneMinute() {
+    waitUntil("the hours and minutes") { findObjects(By.clazz(FIELD)).size >= 2 }
+    val (hours, minutes) = findObjects(By.clazz(FIELD)).takeLast(2)
+    hours.text = "0"
+    minutes.text = "1"
 }
 
 private fun UiDevice.find(selector: BySelector): UiObject2 =

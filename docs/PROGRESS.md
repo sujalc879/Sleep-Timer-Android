@@ -11,6 +11,15 @@ Every feature in the [brief](../AGENTS.md) is implemented, and the release versi
 | 0–5 Foundation, reliability core, Home, Settings, system surfaces, hardening | Implemented and tested on the computer |
 | 6 Release | Release build, store listing, open-source files and guides are ready. Open: phone checks, final performance measurements, signing, upload |
 
+## Continue here
+
+The results below are from before the last design and accessibility changes. Still to do, in this order:
+
+1. Run the complete gate again: `./gradlew formatAll verifyRelease :app:assembleBenchmarkRelease --continue`. Its last run found a lint error and one outdated picture. Both are fixed and were checked on their own, but the whole gate has not run since. Then update the numbers below.
+2. Run the device tests, `./gradlew :devicetest:connectedBenchmarkReleaseAndroidTest`, on Android 17 and on a phone. On an Android 15 emulator all seven passed. The nightly test was extended afterwards: it now also expects the player to stop. That version has only been compiled, and no test has run on Android 17 yet.
+3. Bring the branch into `main`. The privacy-policy link for Google Play needs it.
+4. The owner's steps P1–P5 below.
+
 ## Verified on December 26
 
 `./gradlew formatAll verifyDistributionArtifacts` on Linux x86-64 with JDK 21 **passed**. It includes everything that `verifyRelease` checks:

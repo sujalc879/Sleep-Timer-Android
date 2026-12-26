@@ -106,17 +106,24 @@ class StopPlaybackTest {
         assertThat(player.playing).isTrue()
     }
 
-    /** Android restricts services that start in the background. An exact alarm is the allowed exception. */
-    @Test fun theNightlyTimerStartsItselfWhileTheAppIsClosed() {
+    /**
+     * Android lets a closed app start its service only from an exact alarm. On Android 17 such a timer may neither
+     * change the volume nor request audio focus, so it has to stop the player in another way.
+     */
+    @Test fun theNightlyTimerStartsWhileTheAppIsClosedAndStopsThePlayer() {
         phone.useTwentyFourHourClock()
         app.open()
-        app.scheduleNightlyAt(LocalTime.now().plusMinutes(NIGHTLY_DELAY))
+        app.scheduleOneNightlyMinuteAt(LocalTime.now().plusMinutes(NIGHTLY_DELAY))
+        player.play(TestPlayer.FOLLOWS_FOCUS)
         device.pressHome()
         app.kill()
         phone.sleep()
         assertThat(app.timerRunning).isFalse()
 
+        val before = SystemClock.elapsedRealtime()
         waitUntil("the nightly start", NIGHTLY_DELAY * MINUTE + allowedLateness) { app.timerRunning }
+        assertStoppedOnTime(before..SystemClock.elapsedRealtime())
+        waitUntil("the volume to come back") { phone.musicVolume == VOLUME }
     }
 
     private fun assertStoppedOnTime(started: LongRange) {
