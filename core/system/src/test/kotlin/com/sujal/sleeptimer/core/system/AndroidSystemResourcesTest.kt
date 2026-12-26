@@ -89,6 +89,22 @@ class AndroidSystemResourcesTest {
     }
 
     @Test
+    @Config(sdk = [35])
+    fun strongWarningIsLongerThanSoftEvenWithoutAmplitudeControl() {
+        val vibrator = vibrator()
+        shadowOf(vibrator).setHasVibrator(true)
+        shadowOf(vibrator).setHasAmplitudeControl(false)
+        context.getSystemService(AudioManager::class.java)!!.mode = AudioManager.MODE_NORMAL
+        val feedback = AndroidTimerFeedback(context, Diagnostics { })
+
+        feedback.warning(WarningMode.SOFT)
+        assertThat(shadowOf(vibrator).milliseconds).isEqualTo(50)
+
+        feedback.warning(WarningMode.STRONG)
+        assertThat(shadowOf(vibrator).pattern).isEqualTo(longArrayOf(0, 150, 100, 150, 100, 150))
+    }
+
+    @Test
     fun interactiveStateFollowsPowerManager() {
         val power = context.getSystemService(PowerManager::class.java)!!
         val feedback = AndroidTimerFeedback(context, Diagnostics { })

@@ -55,6 +55,24 @@ class TimerSensorControllerTest {
         assertThat(capabilities.shakeMonitoringActive).isFalse()
     }
 
+    @Test fun aWakeUpSensorMonitorsTheWholeRunWithoutAWakeLock() {
+        val sensor = ShadowSensor.newInstance(Sensor.TYPE_ACCELEROMETER)
+        shadowOf(sensor).setWakeUpFlag(true)
+        sensors.addSensor(sensor)
+        val power = shadowOf(context.getSystemService(PowerManager::class.java))
+        val controller = controller()
+        val longRun = run(3_600_000)
+        for (interactive in listOf(true, false, true)) {
+            power.setIsInteractive(interactive)
+            controller.update(longRun, AppSettings())
+            assertThat(sensors.hasListener(controller, sensor)).isTrue()
+            assertThat(capabilities.shakeMonitoringActive).isTrue()
+            assertThat(wakes.active).isEqualTo(0)
+        }
+        controller.close()
+        assertThat(sensors.hasListener(controller, sensor)).isFalse()
+    }
+
     @Test fun missingSensorOrFailedRegistrationNeverClaimsMonitoringOrRetainsWakeLease() {
         shadowOf(context.getSystemService(PowerManager::class.java)).setIsInteractive(false)
         val missing = controller()
