@@ -659,3 +659,9 @@ At the deadline the app looked at playback once. If the timer ended between two 
 If something was playing within the last 90 seconds, or a call or alarm had delayed the stop, the app now waits up to 15 seconds for playback to come back and then stops it. One observation a minute before the end makes this work with the fade and the warning turned off. If the phone is woken during the wait, whatever starts next was started by the user and is left alone. If nothing was playing, the timer still finishes at once.
 
 The fade treats a gap the same way. It starts with the next song instead of being skipped, and it keeps lowering the volume through a gap, so the next song does not start loud. Silence was never a reason in the brief to end a fade; a changed volume or output is, and those rules are unchanged.
+
+## D097 — Keep constructors that old libraries create by reflection
+
+In the optimized release build, both widgets stayed on their loading text. Glance runs its widget sessions through WorkManager 2.7.1, and WorkManager creates `OverwritingInputMerger` by reflection. Its keep rule names only the class. Since AGP 9, R8 no longer keeps the default constructor for such a rule, so the class was there but could not be created. D058 fixed the same problem for WorkManager's database, which had crashed the app at start. Debug builds are not affected, and nothing on a computer can notice it.
+
+One rule keeps the constructors of all input mergers. The release audit now compares R8's lists of kept classes and removed members, and it fails when a kept class has lost its default constructor. It found exactly these two classes in the previous build. Turning off `android.r8.strictFullModeForKeepRules` would hide the whole group of problems, but it is a compatibility switch that a later Android Gradle Plugin can remove.

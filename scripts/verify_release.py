@@ -14,6 +14,9 @@ from zipfile import ZIP_STORED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = 16_384
+
+# Kept for native code, but created by a normal call. Compose "Element" classes are the same.
+NEVER_REFLECTED = {"androidx.graphics.path.ConicConverter"}
 ALLOWED_PERMISSIONS = {
     "POST_PROMOTED_NOTIFICATIONS", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE",
     "POST_NOTIFICATIONS", "SCHEDULE_EXACT_ALARM", "RECEIVE_BOOT_COMPLETED", "WAKE_LOCK",
@@ -96,6 +99,22 @@ def inspect_archive(path, apk):
             "native": native, "jar_signature_present": signed, "binary_profile_present": profile}
 
 
+def constructorless_classes(seeds, usage):
+    """Classes that a keep rule protects while R8 removed their default constructor.
+
+    Older library rules expect R8 to keep both. A library that creates such a class by reflection then fails in the
+    release build only: this emptied the widgets once and crashed the app at start another time.
+    """
+    kept = {line.strip() for line in seeds.splitlines() if line.strip() and ":" not in line}
+    owner, stripped = None, set()
+    for line in usage.splitlines():
+        if line and not line[0].isspace():
+            owner = line.strip().rstrip(":")
+        elif line.strip().endswith("void <init>()"):
+            stripped.add(owner)
+    return sorted(name for name in kept & stripped if not name.endswith("Element") and name not in NEVER_REFLECTED)
+
+
 def sdk_path(explicit):
     if explicit:
         return Path(explicit).expanduser()
@@ -137,6 +156,9 @@ def audit(args):
     configuration = (mapping_dir / "configuration.txt").read_text()
     require(not re.search(r"^-(dontoptimize|dontshrink|dontobfuscate)\s*$", configuration, re.MULTILINE),
             "Release R8 optimization/shrinking/obfuscation was disabled")
+    lost = constructorless_classes((mapping_dir / "seeds.txt").read_text(), (mapping_dir / "usage.txt").read_text())
+    require(not lost, "R8 removed the constructor of a kept class. If a library creates it by reflection, keep it in "
+            "app/proguard-rules.pro: " + ", ".join(lost))
     apk_info, bundle_info = inspect_archive(apk, True), inspect_archive(bundle, False)
     require({k: v["sha256"] for k, v in apk_info["native"].items()} ==
             {k: v["sha256"] for k, v in bundle_info["native"].items()}, "APK/AAB native libraries differ")
