@@ -68,12 +68,14 @@ internal class AndroidPlaybackProbe(
 
     private fun volume(manager: AudioManager): VolumeState {
         val maximum = manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        val minimum = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        // Step 0 is mute. A player may pause there and play on when the volume comes back, and newer Android versions
+        // stop listing muted players. The fade ends on the first audible step instead (D099).
+        val lowest = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             manager.getStreamMinVolume(AudioManager.STREAM_MUSIC)
         } else {
-            // API 26–27 has no public minimum query; never use a mute operation.
-            minOf(1, maximum)
+            0
         }
+        val minimum = lowest.coerceAtLeast(minOf(1, maximum))
         return VolumeState(
             index = manager.getStreamVolume(AudioManager.STREAM_MUSIC),
             minimum = minimum,

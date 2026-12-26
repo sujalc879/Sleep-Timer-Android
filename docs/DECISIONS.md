@@ -675,3 +675,9 @@ Since Android 14 the public list contains *audible* players only (`AudioPlayback
 An alarm that can be heard is not muted, so on these versions it is always listed, and an empty list is safe. Below Android 14 the list has every started player, muted or not. There an empty list is still unexplained, and the cautious rule stays.
 
 An Android 15 emulator showed this with the silent test player. No earlier test could, because Robolectric keeps the list that a test sets.
+
+## D099 — End the fade at step 1, not at 0
+
+The brief asks to lower the volume to `getStreamMinVolume`, "not mute". On nearly every phone that minimum is 0 for music, and 0 is mute: Android 16 QPR1 and newer even report every player as muted there (D098). Players can also react to it. Users report, for example, that Spotify [starts by itself when the phone is unmuted](https://community.spotify.com/t5/Android/Spotify-auto-starts-when-phone-is-quot-un-muted-quot/td-p/5387165). If a player pauses at volume 0 and plays on when the volume returns, the timer finds silence at the end, restores the volume, and the music comes back for the rest of the night. How individual players behave has not been verified; case C11 in the manual test plan checks it.
+
+The fade now ends on the first audible step on every Android version, as it already did on Android 8.0 and 8.1 (D015). On a scale of 15 steps that is close to silence, so the end still sounds like a fade. A higher minimum set by the phone is respected, and a volume that is already at step 1 is not faded.

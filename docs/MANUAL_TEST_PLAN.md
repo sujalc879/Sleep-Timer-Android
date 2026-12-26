@@ -126,7 +126,7 @@ Do not use force-stop as a substitute for process-death testing: Android deliber
 
 ## C — Playback
 
-Automated references: `PlaybackPipelineTest`, `AndroidPlaybackBackendTest`, debug `tools:testplayer`. Device status for C01–C10: **PENDING**.
+Automated references: `PlaybackPipelineTest`, `AndroidPlaybackBackendTest`, debug `tools:testplayer`. Device status for C01–C11: **PENDING**.
 
 | ID | Exact procedure | Expected result |
 |---|---|---|
@@ -140,6 +140,7 @@ Automated references: `PlaybackPipelineTest`, `AndroidPlaybackBackendTest`, debu
 | C08 | After watchdog completes, deliberately resume playback; also resume after user Stop. | No further timer pause outside watchdog; cancellation never stops playback. |
 | C09 | Let a timer end between two songs and during YouTube's "Up next" countdown. For example, start a 2-minute timer when a video has 1:58 left. | The next song or video is stopped within about 15 s and starts quietly after a fade. If the phone is woken during the gap, whatever the user starts keeps playing. |
 | C10 | Take a call during the last minute, let the timer end during the call, then hang up. | Nothing is stopped during the call. If the player resumes by itself afterwards, it is stopped. |
+| C11 | With each player: let a timer with a fade end, and wait two minutes. With Spotify Free, also let one end during an advertisement. | The player does not start again after the volume is restored. |
 
 ## D — Volume and route safety
 

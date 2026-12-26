@@ -125,11 +125,18 @@ class AndroidPlaybackBackendTest {
     }
 
     @Test
-    fun volumeFloorUsesCompatibilityBehaviorOnApi26() {
+    fun theFadeEndsOnTheFirstAudibleStepInsteadOfMuting() {
         shadowAudio.setStreamMinVolume(0)
-        val observation = backend.observe()
 
-        assertThat(observation.volume?.minimum).isEqualTo(if (Build.VERSION.SDK_INT < 28) 1 else 0)
+        assertThat(backend.observe().volume?.minimum).isEqualTo(1)
+    }
+
+    @Test
+    @Config(sdk = [28, 35])
+    fun aHigherMinimumOfThePhoneIsRespected() {
+        shadowAudio.setStreamMinVolume(2)
+
+        assertThat(backend.observe().volume?.minimum).isEqualTo(2)
     }
 
     @Test
@@ -229,11 +236,10 @@ class AndroidPlaybackBackendTest {
 
         assertThat(coordinator.observe().remoteObservable).isFalse()
         assertThat(faded.status).isEqualTo(FadeStatus.COMPLETED)
-        assertThat(audio.getStreamVolume(AudioManager.STREAM_MUSIC))
-            .isEqualTo(if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) 1 else 0)
+        assertThat(audio.getStreamVolume(AudioManager.STREAM_MUSIC)).isEqualTo(1)
 
-        // Since Android 16 QPR1, no player is listed while the music volume is 0, although it is still playing (D098).
-        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.BAKLAVA) {
+        // A player that mutes itself is not listed since Android 14, although it is still playing (D098).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             shadowAudio.setActivePlaybackConfigurationsFor(emptyList())
         }
         shadowAudio.setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_GRANTED)

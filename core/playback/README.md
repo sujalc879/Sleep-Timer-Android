@@ -27,7 +27,7 @@ Nothing sounds between two songs, during "Up next", or just after a call. If som
 - Only explicit user cancellation/extension permits a one-second ramp while media continues, capped at the captured original index and using the same route/user guards.
 - Focus is owned by run ID. Stale cleanup cannot abandon a newer run's request. Focus is abandoned before automatic restoration, because a player can resume on abandonment.
 - A screen-off watchdog pauses resumed playback for at most 30 seconds and ends on screen interaction. Calls/alarms defer. No PLAY_PAUSE key is used.
-- The API 26–27 fallback uses a non-muting floor of index 1 only when lowering is possible. API 28+ uses the public stream minimum. No mute operation is called.
+- The fade ends at step 1, or at the phone's own minimum if that is higher. It never mutes: a player may pause at volume 0 and play on when the volume returns (D099).
 - The 2-minute restoration expiry is never renewed by process recreation. Expired/ambiguous restoration is dropped.
 
 Verified sources:
