@@ -128,8 +128,6 @@ internal suspend fun EngineRuntime.executePipeline(
         if (restored || allowPlayingRecovery) record(initialRun.id, currentToken, null)
     }
     awaitElapsed(finalWindow(initialRun, activeSettings), currentToken)
-    // Tells the stop pipeline that something was playing, even if the timer then ends between two songs.
-    playback.observe()
     val warningJob = if (warningEnabled(initialRun, activeSettings)) {
         launch { deliverWarning(initialRun, activeSettings, currentToken) }
     } else {
@@ -138,6 +136,9 @@ internal suspend fun EngineRuntime.executePipeline(
     val fadeStart = initialRun.endElapsed - activeSettings.fadeMillis.coerceAtMost(
         if (initialRun.isTest) TEST_FADE_CAP else initialRun.totalDurationMillis,
     )
+    awaitElapsed(initialRun.endElapsed - TimerLimits.MINUTE, currentToken)
+    // Tells the stop pipeline that something was playing, even if the timer then ends between two songs.
+    playback.observe()
     awaitElapsed(fadeStart, currentToken)
     val fade = fadeBeforeStop(initialRun.id, activeSettings, currentToken)
     awaitElapsed(initialRun.endElapsed, currentToken)

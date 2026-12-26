@@ -204,7 +204,7 @@ internal class PlaybackStopper(
         /** Long enough for the pause between two videos, short enough to finish quietly after a manual pause. */
         const val TRACK_GAP = 15 * TimerLimits.SECOND
 
-        /** Covers the observation at the start of the final window, 65 seconds before the end. */
+        /** Covers the engine's observation one minute before the end. */
         const val RECENT_PLAYBACK = 90 * TimerLimits.SECOND
         const val KEY_ATTEMPTS = 2
     }

@@ -23,7 +23,8 @@ These runs used the debug app and the silent test player on an Android 8.0 emula
 | B07 | Cold start from the launcher, a shortcut and Recents | One timer per real tap, none from Recents, no crash |
 | D07 | +10 min during the fade | Timer continued with 10 min, volume back to 9, music kept playing |
 | D07 | Stop during the fade | Timer canceled, volume back to 9 |
-<!-- GAP-ROW -->
+| C09 | Silence from 0.7 s before the end until 5 s after it, screen off | The next song was stopped 0.7 s after it started, at the lowest volume. Volume back to 9 |
+| B05 | App updated during a 30-minute timer | The timer continued |
 
 Use one result row per case/player/route/configuration:
 

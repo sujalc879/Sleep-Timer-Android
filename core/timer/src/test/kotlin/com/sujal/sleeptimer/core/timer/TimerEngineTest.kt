@@ -456,6 +456,18 @@ class TimerEngineRecoveryTest {
 @OptIn(ExperimentalCoroutinesApi::class)
 class TimerEngineSchedulingTest {
     @Test
+    fun playbackIsObservedAMinuteBeforeTheEndEvenWithoutFadeOrWarning() = runTest {
+        val f = fixture(preferences = AppSettings(fadeMillis = 0, warning = WarningMode.OFF))
+        f.start(10 * TimerLimits.MINUTE)
+
+        advanceTimeBy(10 * TimerLimits.MINUTE)
+        runCurrent()
+
+        assertThat(f.playback.observedAt).contains(9 * TimerLimits.MINUTE)
+        assertThat(f.playback.stopTimes).containsExactly(10 * TimerLimits.MINUTE)
+    }
+
+    @Test
     fun longExactRunLetsCpuSleepUntilAlarmHandsOffToBoundedFinalWindow() = runTest {
         val f = fixture()
         f.start(duration = TimerLimits.DEFAULT_DURATION)
@@ -733,7 +745,11 @@ internal class FakePlayback(private val clock: Clock, private val store: MemoryS
     val stopTimes = mutableListOf<Long>()
     val recoverAllowPlaying = mutableListOf<Boolean>()
     var volumeWrites = 0
-    override suspend fun observe(): PlaybackObservation = PlaybackObservation(playing, interruption = interruption)
+    val observedAt = mutableListOf<Long>()
+    override suspend fun observe(): PlaybackObservation {
+        observedAt += clock.elapsedRealtime()
+        return PlaybackObservation(playing, interruption = interruption)
+    }
     override suspend fun fade(
         run: TimerRun,
         settings: AppSettings,
