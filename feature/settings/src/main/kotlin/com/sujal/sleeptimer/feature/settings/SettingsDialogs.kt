@@ -38,7 +38,7 @@ internal fun SettingsPicker(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(stringResource(if (extend) R.string.extend else R.string.warning))
+            Text(stringResource(if (extend) R.string.settings_extend else R.string.warning))
         },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -65,7 +65,7 @@ internal fun SettingsPicker(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_done)) } },
     )
 }
 
@@ -88,7 +88,7 @@ internal fun SettingsExplanation(
             }
         },
         confirmButton = { TextButton(onClick = onConfirm) { Text(confirm) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
     )
 }
 
@@ -103,5 +103,5 @@ internal fun SettingsWidgetPicker(onChoose: (Boolean) -> Unit, onDismiss: () -> 
             TextButton(onClick = { onChoose(false) }) { Text(stringResource(R.string.widget_dial)) }
             TextButton(onClick = { onChoose(true) }) { Text(stringResource(R.string.widget_presets)) }
         }
-    }, confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
+    }, confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } })
 }

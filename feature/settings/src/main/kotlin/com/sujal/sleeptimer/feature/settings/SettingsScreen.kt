@@ -118,7 +118,7 @@ private fun LazyListScope.extendingSettings(state: SettingsUiState, actions: Set
     item {
         val minutes = (state.settings.extendMillis / MINUTE).toInt()
         SettingLink(
-            R.string.extend,
+            R.string.settings_extend,
             SleepTimerSymbol.ADD,
             actions.extend,
             first = !state.hasAccelerometer,
@@ -140,7 +140,7 @@ private fun LazyListScope.extendingSettings(state: SettingsUiState, actions: Set
 private fun LazyListScope.startingSettings(state: SettingsUiState, actions: SettingsActions) {
     item { SectionTitle(R.string.starting) }
     item {
-        val label = stringResource(R.string.nightly)
+        val label = stringResource(R.string.settings_nightly)
         SegmentedSettingsCard(first = true, last = false) {
             SettingRow(
                 label,
@@ -207,7 +207,7 @@ private fun LazyListScope.reliabilitySettings(state: SettingsUiState, actions: S
     item { SectionTitle(R.string.reliability) }
     item {
         SettingLink(
-            R.string.test,
+            R.string.settings_test,
             SleepTimerSymbol.TIMER,
             actions.test,
             first = true,
@@ -216,9 +216,9 @@ private fun LazyListScope.reliabilitySettings(state: SettingsUiState, actions: S
         )
     }
     item {
-        val status = if (state.batteryUnrestricted) R.string.unrestricted else R.string.optimized
+        val status = if (state.batteryUnrestricted) R.string.settings_unrestricted else R.string.optimized
         SettingLink(
-            R.string.battery,
+            R.string.settings_battery,
             SleepTimerSymbol.BATTERY,
             actions.battery,
             supporting = stringResource(R.string.battery_support),
@@ -226,7 +226,7 @@ private fun LazyListScope.reliabilitySettings(state: SettingsUiState, actions: S
         )
     }
     item {
-        val status = if (state.notificationAccess) R.string.on else R.string.off
+        val status = if (state.notificationAccess) R.string.settings_on else R.string.off
         SettingLink(
             R.string.sessions,
             SleepTimerSymbol.NOTIFICATIONS,

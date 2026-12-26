@@ -102,7 +102,7 @@ internal fun SettingLink(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                if (title == R.string.extend ||
+                if (title == R.string.settings_extend ||
                     title == R.string.warning
                 ) {
                     SleepTimerIcon(SleepTimerSymbol.CHEVRON, null, Modifier.size(20.dp))

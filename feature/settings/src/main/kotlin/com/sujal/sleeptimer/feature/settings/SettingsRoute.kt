@@ -175,7 +175,7 @@ fun SettingsRoute(
             SettingsDialog.SESSIONS -> SettingsExplanation(
                 stringResource(R.string.sessions),
                 stringResource(R.string.sessions_explanation),
-                stringResource(R.string.open_settings),
+                stringResource(R.string.settings_open_settings),
                 {
                     val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                         Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
@@ -197,9 +197,9 @@ fun SettingsRoute(
             SettingsDialog.BATTERY -> {
                 val guide = remember { oemBatteryGuide(Build.MANUFACTURER) }
                 SettingsExplanation(
-                    stringResource(R.string.battery),
+                    stringResource(R.string.settings_battery),
                     stringResource(R.string.battery_explanation) + "\n\n" + stringResource(guide.instructions),
-                    stringResource(R.string.open_settings),
+                    stringResource(R.string.settings_open_settings),
                     {
                         open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                         dismiss()
@@ -216,7 +216,7 @@ fun SettingsRoute(
             SettingsDialog.TILE_HELP, SettingsDialog.WIDGET_HELP -> SettingsExplanation(
                 stringResource(if (dialog == SettingsDialog.TILE_HELP) R.string.tile else R.string.widget),
                 stringResource(if (dialog == SettingsDialog.TILE_HELP) R.string.tile_help else R.string.widget_help),
-                stringResource(R.string.done),
+                stringResource(R.string.settings_done),
                 dismiss,
                 dismiss,
             )

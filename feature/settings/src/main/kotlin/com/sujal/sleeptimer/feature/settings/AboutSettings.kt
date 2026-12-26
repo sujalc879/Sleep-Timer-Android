@@ -54,7 +54,7 @@ internal fun SettingsDocument(title: String, paragraphs: List<String>, onDismiss
                 paragraphs.forEach { Text(it) }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_done)) } },
     )
 }
 
