@@ -1,6 +1,7 @@
 package com.sujal.sleeptimer.surface.tile
 
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.Tile
@@ -45,6 +46,8 @@ class SleepTimerTile : TileService() {
 
     override fun onTileAdded() {
         TileMembership(this).added = true
+        // An active tile keeps its blank default state until the app asks for an update once.
+        requestListeningState(this, ComponentName(this, SleepTimerTile::class.java))
     }
     override fun onTileRemoved() {
         TileMembership(this).added = false
