@@ -55,9 +55,12 @@ internal class AndroidPlaybackProbe(
 
             usages.any { it in CALL_USAGES } -> Interruption.CALL
 
-            // Without any configuration an alarm could be sounding unseen. A listed USAGE_UNKNOWN player is ordinary
-            // media: Android plays it on the music stream, and it is what a plain MediaPlayer reports (D079).
-            musicPlaying && usages.isEmpty() -> Interruption.UNKNOWN
+            // Without any configuration an alarm could be sounding unseen. Since Android 14 the list leaves out muted
+            // players, and newer versions also leave out all players while the music volume is 0, which is where the
+            // fade ends. An alarm that can be heard is always listed there, so an empty list is safe (D098). A listed
+            // USAGE_UNKNOWN player is ordinary media: it is what a plain MediaPlayer reports (D079).
+            musicPlaying && usages.isEmpty() && Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
+                Interruption.UNKNOWN
 
             else -> Interruption.NONE
         }

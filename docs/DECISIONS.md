@@ -665,3 +665,13 @@ The fade treats a gap the same way. It starts with the next song instead of bein
 In the optimized release build, both widgets stayed on their loading text. Glance runs its widget sessions through WorkManager 2.7.1, and WorkManager creates `OverwritingInputMerger` by reflection. Its keep rule names only the class. Since AGP 9, R8 no longer keeps the default constructor for such a rule, so the class was there but could not be created. D058 fixed the same problem for WorkManager's database, which had crashed the app at start. Debug builds are not affected, and nothing on a computer can notice it.
 
 One rule keeps the constructors of all input mergers. The release audit now compares R8's lists of kept classes and removed members, and it fails when a kept class has lost its default constructor. It found exactly these two classes in the previous build. Turning off `android.r8.strictFullModeForKeepRules` would hide the whole group of problems, but it is a compatibility switch that a later Android Gradle Plugin can remove.
+
+## D098 — Muted players are missing from Android's list
+
+Before it requests audio focus or changes the volume, the app checks the list of active players for an alarm or a call. If music was playing but the list was empty, it assumed that something could be hidden, skipped the fade and the focus request, and used only the pause key.
+
+Since Android 14 the public list contains *audible* players only (`AudioPlaybackConfiguration.isActive`, checked in the sources of API 33 to 37.1). Android 14, 15 and 16 leave out players that mute themselves. Android 16 QPR1 and 17 also leave out every player while the music volume is 0, and that is where the fade ends. After every complete fade, the app would have skipped its most widely supported way to stop a player, and could not have brought the volume back when somebody shakes the phone in the last second.
+
+An alarm that can be heard is not muted, so on these versions it is always listed, and an empty list is safe. Below Android 14 the list has every started player, muted or not. There an empty list is still unexplained, and the cautious rule stays.
+
+An Android 15 emulator showed this with the silent test player. No earlier test could, because Robolectric keeps the list that a test sets.

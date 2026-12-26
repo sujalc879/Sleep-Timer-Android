@@ -18,8 +18,11 @@ import com.sujal.sleeptimer.core.model.FocusResult
 import com.sujal.sleeptimer.core.model.Interruption
 import com.sujal.sleeptimer.core.model.RuntimeCapabilities
 import com.sujal.sleeptimer.core.model.StartSource
+import com.sujal.sleeptimer.core.model.StopMethod
 import com.sujal.sleeptimer.core.model.TimerRun
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertThrows
@@ -84,6 +87,7 @@ class AndroidPlaybackBackendTest {
     }
 
     @Test
+    @Config(sdk = [26, 33])
     fun missingPlaybackMetadataIsUnknownRatherThanFocusSafe() {
         shadowAudio.setIsMusicActive(true)
         shadowAudio.setActivePlaybackConfigurationsFor(emptyList())
@@ -92,6 +96,15 @@ class AndroidPlaybackBackendTest {
         assertThat(observation.interruption).isEqualTo(Interruption.UNKNOWN)
         assertThat(observation.remoteObservable).isFalse()
         assertThat(observation.remotePlaying).isFalse()
+    }
+
+    @Test
+    @Config(sdk = [34, 35, 37])
+    fun anEmptyListMeansNoAudibleAlarmOnceAndroidHidesMutedPlayers() {
+        shadowAudio.setIsMusicActive(true)
+        shadowAudio.setActivePlaybackConfigurationsFor(emptyList())
+
+        assertThat(backend.observe().interruption).isEqualTo(Interruption.NONE)
     }
 
     @Test
@@ -219,11 +232,20 @@ class AndroidPlaybackBackendTest {
         assertThat(audio.getStreamVolume(AudioManager.STREAM_MUSIC))
             .isEqualTo(if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) 1 else 0)
 
-        shadowAudio.setIsMusicActive(false)
-        shadowAudio.setActivePlaybackConfigurationsFor(emptyList())
-        val stoppedAt = testScheduler.currentTime
-        coordinator.stop(run.copy(fade = faded.record), AppSettings(), token) {}
+        // Since Android 16 QPR1, no player is listed while the music volume is 0, although it is still playing (D098).
+        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.BAKLAVA) {
+            shadowAudio.setActivePlaybackConfigurationsFor(emptyList())
+        }
+        shadowAudio.setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
+        launch {
+            delay(PLAYER_REACTION)
+            shadowAudio.setIsMusicActive(false)
+            shadowAudio.setActivePlaybackConfigurationsFor(emptyList())
+        }
+        val stoppedAt = testScheduler.currentTime + PLAYER_REACTION
+        val result = coordinator.stop(run.copy(fade = faded.record), AppSettings(), token) {}
 
+        assertThat(result.method).isEqualTo(StopMethod.AUDIO_FOCUS)
         assertThat(audio.getStreamVolume(AudioManager.STREAM_MUSIC)).isEqualTo(ORIGINAL_INDEX)
         assertThat(testScheduler.currentTime - stoppedAt).isAtLeast(SILENCE_BEFORE_RESTORE)
     }
@@ -250,5 +272,6 @@ class AndroidPlaybackBackendTest {
         const val FADED_INDEX = 2
         const val FADE_MILLIS = 15_000L
         const val SILENCE_BEFORE_RESTORE = 2_500L
+        const val PLAYER_REACTION = 400L
     }
 }

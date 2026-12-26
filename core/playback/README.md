@@ -12,6 +12,8 @@ Android keeps one music volume per audio output, and `getStreamVolume`/`setStrea
 - **API 26–32, or an empty answer:** the set of connected outputs is used. Any change counts as a different output.
 - Device ids change when an output reconnects, so a short disconnect counts too. The identity is checked before and after every write.
 
+Since Android 14, the list of active players leaves out muted ones, and since Android 16 QPR1 all of them while the music volume is 0. An empty list therefore means that no alarm can be heard, not that something is hidden (D098).
+
 The fade is skipped when the volume is fixed or already at its lowest, during calls and alarms, while something is cast, and when Android does not grant audio control. The reason is in the diagnostics as `fade_skipped:<reason>`, and the 10-second test shows it. Skipping the fade never skips the stop.
 
 ## Gaps between songs
