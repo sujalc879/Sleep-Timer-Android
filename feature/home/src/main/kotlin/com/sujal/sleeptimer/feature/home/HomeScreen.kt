@@ -150,19 +150,21 @@ private fun HomeContent(
     }
 }
 
+/** The chip and the sheet it opens always agree on whether something needs fixing. */
+@Composable
+internal fun readinessLabel(state: HomeUiState): String = if (state.needsAttention) {
+    pluralStringResource(R.plurals.needs_fix, state.criticalCount, state.criticalCount)
+} else {
+    stringResource(R.string.ready)
+}
+
 @Composable
 internal fun StatusChips(state: HomeUiState, actions: HomeActions) {
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AssistChip(
             onClick = actions.onReadiness,
             label = {
-                Text(
-                    if (state.needsAttention) {
-                        pluralStringResource(R.plurals.needs_fix, state.criticalCount, state.criticalCount)
-                    } else {
-                        stringResource(R.string.ready)
-                    },
-                )
+                Text(readinessLabel(state))
             },
             leadingIcon = {
                 SleepTimerIcon(

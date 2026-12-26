@@ -2,11 +2,12 @@ package com.sujal.sleeptimer.feature.home
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -41,6 +42,7 @@ import com.sujal.sleeptimer.core.model.AppSettings
 import com.sujal.sleeptimer.core.model.TimerLimits
 import java.time.DayOfWeek
 import java.time.format.TextStyle
+import java.time.temporal.WeekFields
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,7 +66,7 @@ internal fun NightlySheet(
     var minutes by rememberSaveable { mutableStateOf((duration / TimerLimits.MINUTE % MINUTES_IN_HOUR).toString()) }
     var explain by rememberSaveable { mutableStateOf(false) }
     val chosen = if (custom) customDuration(hours, minutes) else duration
-    androidx.compose.foundation.layout.Box {
+    Box {
         ModalBottomSheet(
             onDismissRequest = onDismiss,
             sheetState = rememberBottomSheetState(
@@ -73,16 +75,17 @@ internal fun NightlySheet(
             ),
         ) {
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(
                     stringResource(R.string.nightly_title),
-                    Modifier.semantics { heading() },
+                    Modifier.padding(horizontal = TEXT_INSET).semantics { heading() },
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 val enabledLabel = stringResource(R.string.nightly_enabled)
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(horizontal = TEXT_INSET), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.nightly_enabled), Modifier.weight(1f))
                     Switch(
                         checked = enabled,
@@ -116,6 +119,7 @@ internal fun NightlySheet(
                 if (!state.notificationAccess) {
                     Text(
                         stringResource(R.string.nightly_access_help),
+                        Modifier.padding(horizontal = TEXT_INSET),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -140,15 +144,24 @@ internal fun NightlySheet(
 
 @Composable
 private fun SheetSection(title: Int) {
-    Text(stringResource(title), Modifier.semantics { heading() }, color = MaterialTheme.colorScheme.primary)
+    Text(
+        stringResource(title),
+        Modifier.padding(horizontal = TEXT_INSET).semantics { heading() },
+        color = MaterialTheme.colorScheme.primary,
+    )
 }
+
+/** Sheet text lines up with the text inside the wider button groups and cards. */
+private val TEXT_INSET = 8.dp
 
 @Composable
 private fun NightlyTime(hour: Int, minute: Int, keyboard: Boolean, onChange: (Int, Int) -> Unit, onToggle: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SheetSection(R.string.start_time)
-        Column(Modifier.horizontalScroll(rememberScrollState())) {
-            SleepTimerTimePicker(hour, minute, keyboard, onChange)
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Column(Modifier.horizontalScroll(rememberScrollState())) {
+                SleepTimerTimePicker(hour, minute, keyboard, onChange)
+            }
         }
         TextButton(onClick = onToggle) {
             Text(stringResource(if (keyboard) R.string.clock_time else R.string.keyboard_time))
@@ -161,24 +174,37 @@ private fun NightlyDays(days: List<Int>, onChange: (List<Int>) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val locale = LocalConfiguration.current.locales[0]
         SheetSection(R.string.repeat_days)
-        val choices = DayOfWeek.entries.map {
+        val choices = weekFrom(WeekFields.of(locale).firstDayOfWeek).map {
             TimerChoice(
                 it.getDisplayName(TextStyle.NARROW, locale),
                 it.value,
                 it.getDisplayName(TextStyle.FULL, locale),
             )
         }
-        Row(Modifier.horizontalScroll(rememberScrollState())) {
-            SleepTimerConnectedChoices(
-                choices,
-                days.toSet(),
-                { value -> onChange(if (value in days) days - value else days + value) },
-                stringResource(R.string.repeat_days),
-                Modifier.width(420.dp),
-            )
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Narrow phones get two rows, so no day is ever cut off or too small to hit.
+            val rows = if (maxWidth >= ONE_ROW_OF_DAYS) listOf(choices) else choices.chunked(DAYS_PER_NARROW_ROW)
+            Column(verticalArrangement = Arrangement.spacedBy(DAY_SPACING)) {
+                rows.forEach { row ->
+                    SleepTimerConnectedChoices(
+                        row,
+                        days.toSet(),
+                        { value -> onChange(if (value in days) days - value else days + value) },
+                        stringResource(R.string.repeat_days),
+                        spacing = DAY_SPACING,
+                    )
+                }
+            }
         }
     }
 }
+
+/** The whole week in the order the locale's calendars use. */
+internal fun weekFrom(first: DayOfWeek): List<DayOfWeek> = DayOfWeek.entries.indices.map { first.plus(it.toLong()) }
+
+private const val DAYS_PER_NARROW_ROW = 4
+private val DAY_SPACING = 2.dp
+private val ONE_ROW_OF_DAYS = 320.dp
 
 @Composable
 private fun NightlyDurationFields(

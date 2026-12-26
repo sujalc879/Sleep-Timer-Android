@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -31,10 +32,11 @@ fun SleepTimerConnectedChoices(
     onSelect: (Int) -> Unit,
     moreDescription: String,
     modifier: Modifier = Modifier,
+    spacing: Dp = 4.dp,
 ) {
     ButtonGroup(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(spacing),
         overflowIndicator = { menu ->
             IconButton(onClick = menu::show, modifier = Modifier.size(48.dp)) {
                 SleepTimerIcon(SleepTimerSymbol.MORE, moreDescription)
