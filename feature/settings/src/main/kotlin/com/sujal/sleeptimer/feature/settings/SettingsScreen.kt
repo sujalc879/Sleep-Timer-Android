@@ -3,8 +3,11 @@ package com.sujal.sleeptimer.feature.settings
 import android.os.Build
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,8 +22,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -45,17 +50,29 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     SleepTimerSettingsScaffold(onBackClick = onBackClick, modifier = modifier) { padding ->
-        LazyColumn(
-            modifier = Modifier.padding(padding).widthIn(max = 840.dp).fillMaxWidth(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+        val direction = LocalLayoutDirection.current
+        Box(
+            Modifier.fillMaxSize().padding(
+                start = padding.calculateStartPadding(direction),
+                top = padding.calculateTopPadding(),
+                end = padding.calculateEndPadding(direction),
+            ),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            endingSettings(state, actions)
-            extendingSettings(state, actions)
-            startingSettings(state, actions)
-            appearanceSettings(state, actions)
-            reliabilitySettings(state, actions)
-            aboutSettings(actions)
+            LazyColumn(
+                modifier = Modifier.widthIn(max = 840.dp).fillMaxSize(),
+                // The list scrolls behind the navigation bar, and its last row can be scrolled clear of it.
+                contentPadding =
+                    PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp + padding.calculateBottomPadding()),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                endingSettings(state, actions)
+                extendingSettings(state, actions)
+                startingSettings(state, actions)
+                appearanceSettings(state, actions)
+                reliabilitySettings(state, actions)
+                aboutSettings(actions)
+            }
         }
     }
 }
@@ -123,13 +140,20 @@ private fun LazyListScope.extendingSettings(state: SettingsUiState, actions: Set
 private fun LazyListScope.startingSettings(state: SettingsUiState, actions: SettingsActions) {
     item { SectionTitle(R.string.starting) }
     item {
+        val label = stringResource(R.string.nightly)
         SegmentedSettingsCard(first = true, last = false) {
             SettingRow(
-                stringResource(R.string.nightly),
+                label,
                 SleepTimerSymbol.MOON,
                 supporting = nightlySummary(state),
                 onClick = actions.nightly,
-                trailing = { Switch(state.settings.nightlyEnabled, { actions.nightly() }) },
+                trailing = {
+                    Switch(
+                        state.settings.nightlyEnabled,
+                        actions.nightlyEnabled,
+                        Modifier.semantics { contentDescription = label },
+                    )
+                },
             )
         }
     }

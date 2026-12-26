@@ -16,6 +16,7 @@ import com.sujal.sleeptimer.core.model.TimerFeedback
 import com.sujal.sleeptimer.core.model.WarningMode
 import com.sujal.sleeptimer.core.model.isActive
 import com.sujal.sleeptimer.core.system.AndroidScreenLocker
+import com.sujal.sleeptimer.core.timer.NightlyController
 import com.sujal.sleeptimer.core.timer.TimerEngine
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -41,6 +42,7 @@ class SettingsViewModel @Inject constructor(
     private val capabilities: RuntimeCapabilities,
     diagnostics: Diagnostics,
     private val diagnosticReport: DiagnosticReport,
+    private val nightly: NightlyController,
 ) : ViewModel() {
     val locker = AndroidScreenLocker(context, diagnostics)
     val messages = MutableSharedFlow<Int>(extraBufferCapacity = 1)
@@ -77,6 +79,18 @@ class SettingsViewModel @Inject constructor(
             } catch (_: IOException) {
                 messages.emit(R.string.save_failed)
             }
+        }
+    }
+
+    /** Returns false when turning it on needs the Nightly sheet first, for exact-alarm access or a repeat day. */
+    suspend fun setNightly(enabled: Boolean): Boolean {
+        val current = state.value.settings
+        if (enabled && current.nightlyDays.isEmpty()) return false
+        return try {
+            nightly.save(current.copy(nightlyEnabled = enabled)) || !enabled
+        } catch (_: IOException) {
+            messages.emit(R.string.save_failed)
+            true
         }
     }
 

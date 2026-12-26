@@ -100,7 +100,9 @@ fun SettingsRoute(
                         if (viewModel.locker.active) dialog = SettingsDialog.REMOVE_ADMIN
                     }
                 },
-                nightly = onNightly, test = onTest,
+                nightly = onNightly,
+                nightlyEnabled = { enabled -> scope.launch { if (!viewModel.setNightly(enabled)) onNightly() } },
+                test = onTest,
                 tile = { onAddTile { dialog = SettingsDialog.TILE_HELP } },
                 widget = { dialog = SettingsDialog.WIDGET_PICKER },
                 extend = { dialog = SettingsDialog.EXTEND }, warning = { dialog = SettingsDialog.WARNING },

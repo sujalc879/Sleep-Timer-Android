@@ -17,6 +17,7 @@ data class SettingsActions(
     val change: ((AppSettings) -> AppSettings) -> Unit,
     val screenOff: (Boolean) -> Unit,
     val nightly: () -> Unit,
+    val nightlyEnabled: (Boolean) -> Unit,
     val test: () -> Unit,
     val tile: () -> Unit,
     val widget: () -> Unit,
