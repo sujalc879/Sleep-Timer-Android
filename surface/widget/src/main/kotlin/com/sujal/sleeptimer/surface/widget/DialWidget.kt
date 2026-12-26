@@ -17,8 +17,9 @@ class DialWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 class DialWidget : GlanceAppWidget() {
+    // Two launcher cells are 140 to 180 dp wide on most phones. Small steps let the ring fill them.
     override val sizeMode: SizeMode = SizeMode.Responsive(
-        setOf(DpSize(110.dp, 110.dp), DpSize(180.dp, 180.dp), DpSize(260.dp, 260.dp)),
+        listOf(110.dp, 135.dp, 160.dp, 185.dp, 220.dp, 260.dp).map { DpSize(it, it) }.toSet(),
     )
     override val previewSizeMode: PreviewSizeMode = SizeMode.Responsive(setOf(DpSize(180.dp, 180.dp)))
     override suspend fun provideGlance(context: Context, id: GlanceId) {
