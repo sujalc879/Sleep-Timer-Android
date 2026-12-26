@@ -1,14 +1,18 @@
 # Changelog
 
-## 0.1.0 — Unreleased development candidate
+Versions follow [Semantic Versioning](https://semver.org). Every upload to Google Play needs a higher version code.
 
-- Elapsed-realtime timer engine, foreground execution, alarm recovery and guarded playback-stop pipeline.
-- Conservative fade/restore safety, real 10-second playback test, call/alarm deferral and bounded cleanup.
-- Material 3 Expressive Home/Settings, dynamic color, adaptive/RTL controls, accessibility actions and custom/Nightly durations.
-- Optional shake extension, warning haptics, screen locking and dimming.
-- Countdown notification with eligible promotion, Quick Settings tile, two widgets and launcher shortcuts with replacement Undo.
-- Process-local diagnostic sharing and explicit interrupted-run explanations.
-- Release optimization, artifact audits and connected-device baseline-profile/macrobenchmark journeys.
-- Real phone-generated startup/baseline profiles; fixes for optimized database initialization and repeated alarm-delivery verification restarts.
+## 1.0.0 (version code 1) — not published yet
 
-No public release has been published. Device reliability, final-source profile/performance confirmation, measured frame overruns, production identity and external signing remain release gates. See docs/PROGRESS.md for observed evidence.
+First public release.
+
+- Stops music, podcasts, audiobooks, videos and browser audio when the timer ends, with the screen off and in battery-saving sleep.
+- Lowers the volume first, and restores it only once everything is quiet.
+- Catches the next song or video when the timer ends in the gap between two.
+- Waits for a call or a ringing alarm to end before it stops anything.
+- Shake to add time, a soft vibration one minute before the end, and a nightly schedule.
+- Optional: lock the screen when playback has stopped.
+- Quick Settings tile, two widgets, app shortcuts, and Live Updates on Android versions that support them.
+- Material 3 Expressive design with wallpaper colors, light and dark themes, tablets, foldables, large text and TalkBack.
+- A 10-second test that shows whether a player really stops, and how.
+- No ads, no tracking, no account, no internet permission.

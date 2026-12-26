@@ -46,9 +46,10 @@ Only the Foundation symbols that are actually used are imported from Google's [M
 
 - [Tune, 24 px](https://raw.githubusercontent.com/google/material-design-icons/master/symbols/android/tune/materialsymbolsrounded/tune_24px.xml).
 - [Arrow back, 24 px](https://raw.githubusercontent.com/google/material-design-icons/master/symbols/android/arrow_back/materialsymbolsrounded/arrow_back_24px.xml), retaining automatic RTL mirroring.
-- [Bedtime filled, 24 px](https://raw.githubusercontent.com/google/material-design-icons/master/symbols/android/bedtime/materialsymbolsrounded/bedtime_fill1_24px.xml), used as the moon app-icon foreground.
+- [Bedtime filled, 24 px](https://raw.githubusercontent.com/google/material-design-icons/master/symbols/android/bedtime/materialsymbolsrounded/bedtime_fill1_24px.xml), used for Nightly.
+- [Dark mode filled, 24 px](https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsrounded/dark_mode/fill1/24px.xml), used as the moon of the app icon, tile and notification, as in the design.
 
-The imported view-theme tint was removed because Compose supplies semantic tint. The moon fill references `sleeptimer_on_primary_container` for the adaptive icon. No icon-font or extended icon dependency is included.
+The imported view-theme tint was removed because Compose supplies semantic tint. The launcher icon has fixed colors in the app module, and the splash moon uses `sleeptimer_on_primary_container`. No icon-font or extended icon dependency is included.
 
 ## Foundation component API
 
@@ -65,7 +66,7 @@ Destination content must consume the scaffold padding and insets. Home and segme
 
 Phase 2 adds the bounded circular duration dial, semantic range/keyboard actions, connected expressive choices, morphing Start/Stop button, TimePicker wrapper and the Material circular wavy indicator. Countdown text uses the system font with tabular figures. The only custom drawing is the interactive idle dial; the running wave is the supplied Material component. Shared bounds use the theme's expressive motion scheme.
 
-Additional used symbols are the official Rounded `play_arrow`, `stop`, `schedule`, `bedtime`, `check_circle`, `warning`, `timer`, `vibration` and `more_horiz` vectors. Each XML records its exact source URL. Compose supplies role-based tint; no icon-font dependency was added. See DECISIONS D033–D035 for current API equivalents and the wave parameter correction.
+Additional used symbols are the official Rounded `play_arrow`, `stop`, `schedule`, `bedtime`, `check_circle`, `warning`, `timer`, `vibration`, `more_horiz`, `shield`, `code` and `description` vectors. Each XML records its exact source URL. Compose supplies role-based tint; no icon-font dependency was added. See DECISIONS D033–D035 for current API equivalents and the wave parameter correction.
 
 
 ## Settings and shared surface colors

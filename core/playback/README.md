@@ -4,18 +4,24 @@
 
 The optional `MediaSessionBridge` is a notification-listener binding used solely to obtain active media controllers. It does not inspect or persist notification content. Without access, local focus/PAUSE stopping still works; unknown cast state is never reported as verified remote cessation. An initially silent run reports no known local playback rather than claiming a successful cast stop.
 
-## Deliberately conservative fade eligibility
+## When the volume may fade
 
-Public `AudioPlaybackConfiguration.getAudioDeviceInfo()` was never populated and is deprecated from API 36. `getAudioDevicesForAttributes()` (API 33) predicts routing and explicitly cannot prove which route a third-party player selected. The connected-device list also does not identify active routing.
+Android keeps one music volume per audio output, and `getStreamVolume`/`setStreamVolume` act on the output that media is routed to. A fade is safe when the volume that is read, lowered and restored belongs to the same output. It does not have to know which output a third-party player prefers (D078).
 
-The native backend therefore returns a known route only when the public output topology contains exactly one sink and the API 33 media prediction selects that same device. Multiple connected outputs, an unavailable prediction and all API 26–32 routes remain unknown. In addition, fading requires observable media sessions so unknown remote playback cannot be mistaken for the silence required for an upward restore. These restrictions can skip fading on ordinary phone/Bluetooth configurations; they preserve the original volume and do not disable playback stopping. Do not claim universal fade support from a successful stop test.
+- **API 33 and newer:** the output is identified with `getAudioDevicesForAttributes(media)`, the public query of the routing that those volume calls use.
+- **API 26–32, or an empty answer:** the set of connected outputs is used. Any change counts as a different output.
+- Device ids change when an output reconnects, so a short disconnect counts too. The identity is checked before and after every write.
 
-The platform-neutral fader fully implements ease-out lowering, persisted bookkeeping before writes, readback/route/user-change aborts, settled-silence restoration and explicit cancellation ramps. Native eligibility can be expanded only with a verified public route strategy, not hidden APIs or extra privileged routing access.
+The fade is skipped when the volume is fixed or already at its lowest, during calls and alarms, while something is cast, and when Android does not grant audio control. The reason is in the diagnostics as `fade_skipped:<reason>`, and the 10-second test shows it. Skipping the fade never skips the stop.
+
+## Gaps between songs
+
+Nothing sounds between two songs, during "Up next", or just after a call. If something played within the last 90 seconds, or a call had delayed the stop, the pipeline waits up to 15 seconds for the next song and stops it (D096). A fade that would start in such a gap starts with the next song.
 
 ## Execution guarantees and boundaries
 
 - Mutations run within the engine's effect gate; invalidating a generation prevents subsequent stale writes.
-- Every automatic increase requires an unchanged route/index, observable remote state, no call/alarm, continued silence for 1 second plus 1.5 seconds of settling, and the original persisted expiry. Current foreground audio capability is rechecked in the native setter.
+- Every automatic increase requires an unchanged output and volume, no call or alarm, continued silence for 1 second plus 1.5 seconds of settling, and the original persisted expiry. Current foreground audio capability is rechecked in the native setter.
 - Only explicit user cancellation/extension permits a one-second ramp while media continues, capped at the captured original index and using the same route/user guards.
 - Focus is owned by run ID. Stale cleanup cannot abandon a newer run's request. Focus is abandoned before automatic restoration, because a player can resume on abandonment.
 - A screen-off watchdog pauses resumed playback for at most 30 seconds and ends on screen interaction. Calls/alarms defer. No PLAY_PAUSE key is used.

@@ -1,6 +1,6 @@
 # Release and performance validation
 
-Updated December 24, 2026 (Asia/Kolkata). See the [workstation refresh](PHASE6_WORKSTATION_REFRESH.md) for current host results. **The committed November profiles are stale.** Regenerate baseline and startup profiles on the final source before measuring budgets. Connected-device evidence, including startup/readiness fixes, preliminary timings and the controlled playback smoke, is recorded in [PHASE6_DEVICE_RESULTS.md](PHASE6_DEVICE_RESULTS.md). Frame overruns remain unresolved. Carry every pending case in [MANUAL_TEST_PLAN.md](MANUAL_TEST_PLAN.md) into the release decision.
+Updated December 26, 2026 (Asia/Kolkata). See [PROGRESS.md](PROGRESS.md) for current host results. **The committed November profiles are stale.** Regenerate baseline and startup profiles on the final source before measuring budgets. Connected-device evidence, including startup/readiness fixes, preliminary timings and the controlled playback smoke, is recorded in [PHASE6_DEVICE_RESULTS.md](PHASE6_DEVICE_RESULTS.md). Frame overruns remain unresolved. Carry every pending case in [MANUAL_TEST_PLAN.md](MANUAL_TEST_PLAN.md) into the release decision.
 
 [PHASE6_FRAME_ANALYSIS.md](PHASE6_FRAME_ANALYSIS.md) distinguishes queued presentation latency from dropped frames. Ten steady measured intervals have no drop/app-deadline classification, while the mixed control journey has five drops. Presentation latency, dial classification and final budgets remain open.
 
@@ -10,7 +10,7 @@ The later [notification intent reuse](PHASE6_NOTIFICATION_INTENTS.md) has a comp
 
 ## Host checks
 
-Use Platform 37.0, Build Tools 36.0.0 and JDK 21. Set sdk.dir in ignored local.properties as shown in the [README](../README.md).
+Use Platform 37.1, Build Tools 36.0.0 and JDK 21. Set sdk.dir in ignored local.properties as shown in the [README](../README.md).
 
 ```sh
 export JAVA_HOME="$(/usr/libexec/java_home -F -v 21)"

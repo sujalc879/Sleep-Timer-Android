@@ -2,6 +2,16 @@
 
 Recorded 2026-11-03 (Asia/Kolkata). “Accepted” describes the planned design, not implemented or tested application behavior. Recheck library sources and current platform documentation before first use. See [PLAN.md](PLAN.md) and [PROGRESS.md](PROGRESS.md).
 
+**Replaced entries.** Older entries stay as they were written. These no longer apply:
+
+| Entry | Replaced by |
+|---|---|
+| D002, D003, D025: JDK 17 and platform 37.0 | [D071](#d071--use-temurin-21-with-java-and-kotlin-output-at-17), [D075](#d075--compile-against-android-17s-minor-sdk-371) |
+| D005, D034: Material 3 pre-release versions | [D072](#d072--let-the-stable-compose-bom-select-material-3) |
+| D012 (routing), D030: skipping the fade on ordinary phones | [D078](#d078--fade-the-output-that-the-music-volume-belongs-to) |
+| D039, D044, D048: new library versions fail the build | [D084](#d084--report-dependency-updates-without-failing-the-build) |
+| D054: version 0.1.0 | [D095](#d095--version-100-and-reports-that-say-where-they-come-from) |
+
 ## D001 — Respect the documentation-only checkpoint
 
 **Historical checkpoint, satisfied.** The owner initially narrowed Phase 0 to environment confirmation, ignored SDK configuration and planning. That checkpoint was committed as `95d885e` without implementation. The owner subsequently authorized the remaining Foundation work; D021 records that scope. Maintain PROGRESS with actual observed checks.
@@ -580,7 +590,9 @@ Google Play requires a privacy policy link or text **inside** every app, includi
 
 Compared side by side with `/design` at 390 dp. The running dial sat directly under the title, while the design centers it between the title and the bottom row. Custom and Nightly were centered in their cells instead of aligned with the presets' outer edges. Controls are now inset 24 dp as in the design, or 16 dp below 360 dp where labels need the room.
 
-The countdown had a fixed 230 dp width, so it ran over the ring on small landscape dials and at 12:00:00 with 200 % text. It is now sized from the dial. Seven Home references and two Settings references were re-recorded after inspection; the rest are untouched.
+The countdown had a fixed 230 dp width, so it ran over the ring on small landscape dials and at 12:00:00 with 200 % text. It is now sized from the dial, with room for the wave.
+
+The dial follows the brief's formula, min(0.75 × width, 0.42 × height, 320 dp), and never gets smaller than 200 dp. A fixed minimum content height had pushed Start below the edge on 360 × 640 dp phones. Large text keeps the full width instead, and scrolls.
 
 ## D084 — Report dependency updates without failing the build
 
@@ -591,3 +603,59 @@ These three checks are now informational. They still appear in the lint report, 
 ## D085 — License the project under Apache-2.0
 
 The repository was public without a license, which legally reserves all rights: nobody could reuse or contribute code. Apache-2.0 matches the owner's goal that everyone can use the app and benefit from the code. It is also the license of AndroidX, Kotlin and Material Symbols, and it includes a patent grant. The trade-off is that others may publish closed-source versions; a copyleft license such as GPL-3.0 would prevent that. The owner can still change this before accepting outside contributions.
+
+## D086 — Count a shake by pushes, at any sensor rate
+
+The detector restarted its count whenever two strong samples 80 ms apart pointed the same way. A strong push lasts longer than that below about 3.5 Hz, so slow, sleepy shakes were never recognized. Gravity was also removed with a fixed factor per sample. Android may deliver sensor events faster than requested, and then gentle shakes disappeared too.
+
+A push now counts once, however long it lasts. Three pushes in alternating directions within 1.2 s are a shake. Gravity is removed with a 200 ms time constant. In simulation, every shake from 2 to 7 Hz and from 13 m/s² is found at 5, 10 and 20 ms per sample, and none of 2,400 simulated rolls, bounces, pickups and put-downs triggers it. `ShakeDetectorTest` keeps a selection of both. These traces are synthetic: the threshold still needs recordings from real phones.
+
+A wake-up accelerometer may collect samples for up to two seconds while the screen is off and more than five minutes remain. Without that, it would wake the processor 50 times per second all night. The brief's trade-off for other phones stays as it was: with the screen off, they listen during the last five minutes under a wake lock.
+
+## D087 — Make the soft warning strong enough to feel
+
+Two 35 ms pulses at 16 % strength are below what many small motors can produce at all. Soft is now two 50 ms pulses at 35 %, Strong three 150 ms pulses at 86 %. Without amplitude control, Soft is one short tick, as the brief asks, and Strong keeps its pattern. How it feels has to be judged on a phone.
+
+## D088 — Start the service without a deadline while the app is visible
+
+`startForegroundService` obliges the service to promote itself within a few seconds, or Android crashes the app. The service runs on the main thread, after the first screen has been drawn. On a slow emulated Android 8 phone, a cold start missed the deadline: the app crashed and the timer never stopped the player. A widget or shortcut on a slow or busy phone takes the same path.
+
+A visible app may use `startService`, which has no deadline. The Android 8 and 13 sources (`ActiveServices.startServiceLocked`) show that only `fgRequired` starts schedule the timeout, and that both calls evaluate the same while-in-use and foreground-start permissions. The service still promotes itself first thing. Starts without a visible activity keep `startForegroundService`; they have no screen to draw. If Android refuses the plain start, the gateway falls back to the foreground start.
+
+## D089 — Resource names are unique across modules
+
+All modules share one resource namespace in the finished app. Home and Settings both defined `extend`, `nightly`, `test` and `unrestricted` with different texts, so Settings showed "+ %1$d min" where it should say "Extend by". Module tests and screenshots cannot see this, because each module builds alone. Eight more names collided with equal texts.
+
+The Settings and notification copies now have a module prefix, and `UniqueResourceNamesTest` fails when two modules define the same name. The Play Store images are rendered in the app module, so they show the merged result.
+
+## D090 — Take the app icon from the design
+
+The launcher moon filled 75 % of the visible icon and sat 2 dp off center. The design's moon is the Material symbol `dark_mode`, centered, at 42 %. The launcher, tile and notification now use it. Android recommends logos of at least 48 dp, but the design is the authority here. The launcher icon keeps the design's colors in light and dark mode, because launchers cache icons and the Play Store shows only one. The splash icon still follows the theme. Nightly keeps `bedtime`, which the brief names.
+
+## D091 — Render the store listing from the app
+
+`StoreImagesTest` draws the icon, the feature graphic and five phone screenshots from the real screens at the sizes Google Play asks for, without an alpha channel. They are compared on every release build, so the listing cannot fall behind the app. The files use the fastlane layout, which F-Droid reads too.
+
+## D092 — An old launch never starts a timer
+
+Reopening the app from Recents, or restoring it after its process was cleared, delivers the original intent again. When that was a widget or shortcut tap, a new timer started. Such launches now open the app only. A new tap still arrives through `onNewIntent`.
+
+## D093 — Recover a volume step that was interrupted
+
+The recorded volume was written before the change and confirmed after it. If the app died in between, the recorded and the real volume differed, recovery assumed that the user had changed it, and the phone stayed quiet. The record now also holds the intended step, and recovery accepts either value. Every other restore rule is unchanged.
+
+## D094 — One loop keeps the minutes current
+
+"N min left" was refreshed every 60 seconds from the start of the service. Coroutine delays pause while the phone sleeps, so the text could be a minute off afterwards. The notification, tile and widgets now share one loop that waits for the next whole minute of the countdown and restarts when the screen turns on.
+
+## D095 — Version 1.0.0, and reports that say where they come from
+
+The first public version is 1.0.0 with version code 1, set in `gradle.properties`. Shared diagnostics start with the app version, Android version and phone model, and *About* shows the version. The privacy policy names all three. The model is not a unique identifier, and the user still sees the report before choosing a recipient.
+
+## D096 — A gap between two songs is not silence
+
+At the deadline the app looked at playback once. If the timer ended between two songs, or while a video app counted down to the next video, it saw nothing playing, finished, and restored the volume. The next song then played on, at full volume. The same happened after a call that had delayed the stop, because players resume a moment after the call ends.
+
+If something was playing within the last 90 seconds, or a call or alarm had delayed the stop, the app now waits up to 15 seconds for playback to come back and then stops it. One observation at the start of the final window makes this work with the fade and the warning turned off. If the phone is woken during the wait, whatever starts next was started by the user and is left alone. If nothing was playing, the timer still finishes at once.
+
+The fade treats a gap the same way. It starts with the next song instead of being skipped, and it keeps lowering the volume through a gap, so the next song does not start loud. Silence was never a reason in the brief to end a fade; a changed volume or output is, and those rules are unchanged.

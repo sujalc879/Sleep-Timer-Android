@@ -1,117 +1,73 @@
-# Play submission preparation
+# Google Play declarations
 
-Updated December 24, 2026 (Asia/Kolkata). **Draft; not submitted or approved.** Phase 6 remains open until the device, performance, profile and signing gates in [RELEASE_TESTING.md](RELEASE_TESTING.md) and the [manual matrix](MANUAL_TEST_PLAN.md) have evidence.
-
-## Owner inputs before any upload
-
-| Input | Current state |
-|---|---|
-| Permanent Play application ID | Candidate `com.sujal.sleeptimer`; owner must confirm before first publication |
-| Publisher/legal identity and support contact | Not provided; required for the public listing/privacy policy |
-| Public privacy policy URL | Not provided; publish the reviewed policy under the confirmed publisher identity |
-| Play Console account, app record, upload certificate | Not configured by this task |
-| Upload keystore/passwords/alias | External inputs only; no key created or committed |
-| Distribution version | Development default 0.1.0 / code 1; choose and reserve a new code before upload |
-| Device QA/profile/performance results | November profiles stale after the [December refresh](PHASE6_WORKSTATION_REFRESH.md). Regenerate both on final sources and rerun device, frame and startup gates. |
-| FGS declaration video and review | Script below; recording/upload/reviewer approval pending |
-
-## Build, retention and signing
-
-`release` uses R8 optimization/obfuscation and resource shrinking. AGP's default full mode is retained; no compatibility-mode flag or blanket keep is added. Hilt-generated references, explicit serializers, library consumer rules and manifest-generated rules supply retention. Keep `app/build/outputs/mapping/release/` with each shipped version, especially mapping.txt and configuration.txt. Building successfully is not a runtime test of Hilt, Glance callbacks, DataStore/serialization or all system receivers; exercise these in the optimized benchmark/signed release smoke run.
-
-`verifyRelease` builds/audits an **unsigned development candidate** without requiring a connected device. `verifyDistributionArtifacts` additionally requires app-generated profile source and externally supplied signing. Neither task uploads anything or replaces manual QA. See [R8 guidance](https://developer.android.com/topic/performance/app-optimization/enable-app-optimization).
-
-Supply all four environment inputs from a local secure environment or CI secret store:
-
-- `SLEEP_TIMER_STORE_FILE`: absolute path to the existing upload keystore.
-- `SLEEP_TIMER_STORE_PASSWORD`: keystore password.
-- `SLEEP_TIMER_KEY_ALIAS`: upload-key alias.
-- `SLEEP_TIMER_KEY_PASSWORD`: key password.
-
-A partial configuration fails immediately. No inputs means unsigned release; production release never falls back to the debug key. Do not put passwords in command arguments, source files, shell history, logs or BuildConfig. Keystore patterns are ignored. Protect local/CI caches and retain the upload certificate fingerprint separately. Enroll in Play App Signing with the confirmed upload certificate; an AAB must be upload-key signed. [Signing reference](https://developer.android.com/studio/publish/app-signing).
-
-After those inputs and real profile source exist:
-
-```sh
-export JAVA_HOME="$(/usr/libexec/java_home -F -v 21)"
-./gradlew verifyDistributionArtifacts -PsleepTimer.versionCode=2 -PsleepTimer.versionName=0.1.0
-```
-
-Code 2 is an example, not reserved in Play. Allocate strictly increasing positive codes; do not reuse an uploaded code. Version names follow major.minor.patch, optionally with a prerelease suffix. Review [CHANGELOG.md](../CHANGELOG.md), archive artifact checksums, mapping, generated profile, dependency inventory and QA evidence under the exact source commit. Upload only after owner review.
+The texts and facts that Google asks for, ready to paste. The [publishing guide](PLAY_STORE_GUIDE.md) says when each one is needed. Nothing here has been submitted or approved yet. Compare every statement with the version you upload.
 
 ## Foreground service declaration
 
-Manifest type: `specialUse`, with `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_SPECIAL_USE`. The subtype property explains a user-started elapsed-deadline sleep timer pausing external media.
+*Play Console → App content → Foreground service permissions.* The type is **special use**: `FOREGROUND_SERVICE_SPECIAL_USE`.
 
-Proposed declaration text:
+**What the feature does**
 
-> Sleep timer provides a user-configured countdown that pauses media playback at its deadline. The user starts it in the app or through a visible Android control; a separately enabled Nightly schedule is an explicit recurring user configuration. The ongoing notification shows its end time and provides extension and cancellation. During a run, the service owns deadline reconciliation, optional shake extension, warning/fade/stop safety and bounded cleanup. Delaying this work could leave media playing while the user sleeps. The service ends after cancellation or the bounded completion pipeline. The app does not play its own continuous media, record audio, track location or transfer data.
+> Sleep timer is a countdown that pauses the media playing on the phone when it ends, so music or video does not play all night. The user starts it in the app, or with a tap on a widget, shortcut, Quick Settings tile or notification. The user can also schedule a daily start time. While it runs, an ongoing notification shows the end time and has buttons to extend and to stop. The service keeps the deadline, listens for a shake that extends the timer, gives a short warning vibration, lowers the volume, pauses the player and then ends itself.
 
-Attach the exact subtype and describe Nightly honestly, including its system start restrictions. Explain why mediaPlayback is not declared: this app controls other players and does not operate a media playback session of its own. Keep the elapsed alarm/wake window rationale and startup-path evidence available. `specialUse` is a review request, not a guarantee of Play eligibility. [Android type guidance](https://developer.android.com/develop/background-work/services/fgs/service-types#special-use), [Play declaration requirements](https://support.google.com/googleplay/android-developer/answer/13392821).
+**What happens if the work is deferred or interrupted**
 
-Video script, recorded on the actual candidate after QA:
+> The media would keep playing while the user is asleep. That drains the battery, can wake the user or others, and defeats the only purpose of the app. The work cannot be deferred, because it has to happen at the moment the user chose.
 
-1. Show the app version/device and a player already playing at a comfortable level. Start a short normal timer from Home; show the immediate ongoing notification and end time.
-2. Background the app, turn the screen off, then show the visible notification/lock-screen surface. Explain that shake support depends on sensor hardware and timing window; demonstrate only verified behavior.
-3. Show extension updating the same run; demonstrate Stop **cancels the timer and leaves playback running**.
-4. Start a new run, allow expiry and show the real player's paused state and safe volume outcome. Use an eligible route for fade; do not splice an untested fade into the recording.
-5. Show the service/notification ending after completion/watchdog cleanup. Demonstrate the 10-second test result separately; it does not lock the screen.
-6. Show Nightly as an optional, separately enabled schedule and its notification-access recommendation. Attach API 37 background/WIU evidence before making an Android 17 reliability claim.
+**Why no other type fits**
+
+> The app plays no media itself, so mediaPlayback does not apply. It does not transfer data, use the location, microphone or camera, or connect to devices. The timer can run for up to 12 hours, which is longer than a short service may run.
+
+**Video script** (one to two minutes, recorded on the phone with the version you upload, *unlisted* on YouTube):
+
+1. Play music in any player. Open Sleep timer, choose a short time and press Start. Show the notification with the end time and its two buttons.
+2. Go to the home screen. Tap *+10 min* in the notification and show the new end time.
+3. Tap *Stop* in the notification. The timer ends and the music keeps playing.
+4. Start a 1-minute timer, turn the screen off and wait. The music fades out and stops. Turn the screen on and show that the notification is gone.
+5. Show *Settings → Nightly schedule* as the optional automatic start.
 
 ## Exact alarms and other permissions
 
-Proposed `SCHEDULE_EXACT_ALARM` rationale:
+**`SCHEDULE_EXACT_ALARM`**
 
-> Precisely timed playback stopping is the app's core user-requested function. One elapsed-time wake alarm opens the final warning/fade/stop window; one later backup protects an unfinished run. Extensions/settings changes replace those alarms. The user can decline special access and still start a manual timer, with a visible readiness warning and bounded higher-battery wake protection. Nightly requires exact-alarm access. The app requests access in context and does not declare USE_EXACT_ALARM.
+> Stopping playback at the time the user chose is the app's core function. One exact alarm opens the final minute, in which the app warns, fades and stops. A second one protects an unfinished timer. Without the permission the app still works, but it has to keep the processor awake for the whole timer, and it says so. The nightly schedule needs the permission. The app asks for it in context and does not use `USE_EXACT_ALARM`.
 
-Permission grant/revocation and OEM restrictions still require the manual cases. Do not claim execution survives force-stop or all permission-revocation process kills. [Alarm access reference](https://developer.android.com/develop/background-work/services/alarms).
+| Permission | Why |
+|---|---|
+| `POST_NOTIFICATIONS` | The running timer and its buttons. Asked after the first start. The timer works without it |
+| `POST_PROMOTED_NOTIFICATIONS` | Live Updates on Android versions that support them |
+| `RECEIVE_BOOT_COMPLETED` | Sets the nightly schedule again after a restart |
+| `WAKE_LOCK`, `VIBRATE` | The final minute, and the warning before the end |
+| `MODIFY_AUDIO_SETTINGS` | Lowers the music volume to its lowest step, and restores it |
+| `ACCESS_NETWORK_STATE` | Declared by a widget library. The app has no internet permission and never uses it |
+| Notification access (optional) | Pauses the player directly. See below |
+| Device administrator, only `force-lock` (optional) | Locks the screen after playback stops. See below |
 
-`POST_NOTIFICATIONS` is requested after starting an eligible foreground run, with countdown/actions/results. Promotion is optional and system controlled. The final release has no INTERNET, AccessibilityService, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, recording, location or phone-state permission. ACCESS_NETWORK_STATE comes from Glance infrastructure; timer timing does not use WorkManager or network. Inspect the final merged artifact on every candidate.
+Not used: `INTERNET`, `USE_EXACT_ALARM`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, accessibility services, location, microphone, phone state. `scripts/verify_release.py` checks the finished app for unexpected permissions on every release build.
 
-## Prominent disclosures and uninstall path
+## Disclosures shown in the app
 
-Keep these in-context disclosures in the shipped UI and demonstrate consent before enabling either optional feature:
+Both features are off until the user has read the explanation and agreed in Android's own screen.
 
-- **Screen locking:** “After the timer locks your phone, the next unlock needs your PIN, pattern or password instead of fingerprint or face.” Explain the force-lock-only administrator, then show Android's activation screen. Declining leaves the setting off. Settings → Manage screen-lock access provides deactivation before uninstalling. Test external revocation, work profiles and failed activation; no AccessibilityService substitute.
-- **Notification access:** “Optional access lets Sleep timer pause active media sessions directly, including supported cast players. It does not read or store notification content.” Explain that focus/pause-key fallback remains available and some players ignore it. Open Android's listener settings only after the explanation; access is optional and revocable.
-- **Diagnostics:** Settings explains local timer events without player names/media details. Sharing opens the system chooser; the user chooses a destination. The report is bounded and from the current process, not a durable history.
+- **Screen lock:** "After the timer locks your phone, the next unlock needs your PIN, pattern or password instead of fingerprint or face." The app also explains how to remove the administrator before uninstalling.
+- **Notification access:** "Optional notification access lets Sleep timer pause active media sessions directly, including supported cast players. It does not read or store notification content."
 
-These describe the present implementation. Verify all consent/deactivation paths on the optimized candidate rather than relying solely on host tests.
+## Privacy and data safety
 
-## Privacy policy text for owner review
+The policy is [PRIVACY.md](../PRIVACY.md). The app shows the same text under *Settings → Privacy policy*, and a test keeps the two equal.
 
-Sleep timer works on your device. It has no accounts, ads, analytics, tracking or developer-operated network service. The app does not collect or sell personal data, and its production package has no Internet permission.
+Data safety form: **no data collected, no data shared.** Settings, motion readings and media sessions are used on the phone only. *Share diagnostics* opens Android's share sheet and sends nothing by itself: the user reads the text, chooses the app and sends it. Google does not count a transfer that the user starts and expects as sharing. Check the [current definitions](https://support.google.com/googleplay/android-developer/answer/10787469) when you fill in the form.
 
-Your settings are stored locally. Android may back up settings through your configured system backup service; active timer snapshots are excluded from that backup. Clearing app storage removes local settings and timer state. If optional screen-lock administration is active, deactivate it in Settings before uninstalling.
+## Technical requirements
 
-Optional notification access is used locally to pause active media sessions. The app does not read or store notification message content or include player names or media details in its diagnostic report. Optional accelerometer processing detects a shake during an active timer; sensor traces are not uploaded or retained by the app.
+| Requirement | State |
+|---|---|
+| Target API level 36 or higher ([rule](https://support.google.com/googleplay/android-developer/answer/11926878)) | Targets 37 |
+| 16 KB memory pages ([guide](https://developer.android.com/guide/practices/page-sizes)) | All native libraries in the APK and the bundle are aligned to 16 KB, checked on every release build. Running on a 16 KB device is still to be tested |
+| 64-bit | Included |
+| Download size | The optimized APK is about 3.2 MB with all processor types. Google Play delivers less |
+| Signing | Play App Signing with your own upload key |
 
-Local diagnostics contain a bounded set of internal event codes and relative times from the current app process. They leave the app only when you choose Share diagnostics and select a destination in Android's Sharesheet. Review the report before sending; the selected recipient handles the text under its own policies. External battery-guide links open your browser.
+## Rollout
 
-Crash, ANR and device-health information supplied by Google Play/Android may be available to the publisher through Play Console under those platform services' policies. The app includes no third-party crash-reporting SDK. Before publishing this policy, the owner must add the confirmed publisher identity, support contact, effective date and public URL; those have not been invented here.
-
-## Data safety worksheet
-
-Proposed app answers are **no developer data collection**, **no automatic data sharing**, **no ads**, **no account creation/login**. Local-only settings/sensor/media-session processing is not a developer upload. The chooser is an explicit user action, not background telemetry. Review the current user-initiated sharing exception and every final runtime dependency before submitting; declarations must describe the actual distributed artifact, backup behavior and support workflow. [Data safety definitions](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en-GB).
-
-The owner must still complete the current Console questionnaire, content rating, app-access declaration and required public contact fields. No Console form has been submitted.
-
-## Target API and 16 KB compatibility
-
-Candidate minSdk 26, compile/target 37. The verified current Play requirement for new mobile submissions is API 36 or higher; recheck immediately before uploading. Compiling target 37 does not establish Android 17 runtime correctness. [Current target requirement](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en-en).
-
-`verifyReleaseArtifacts` inspects every shipped native binary in APK/AAB and the uncompressed APK native offsets. The two AndroidX libraries across four ABIs pass the initial binary audit. Repeat on the final artifacts. The bundle itself is not installed: validate Play/bundletool-generated split APK ZIP alignment and run on a real/emulated 16 KB image (`adb shell getconf PAGE_SIZE` must report 16384). Those runtime/split tests remain pending. [16 KB guidance](https://developer.android.com/guide/practices/page-sizes).
-
-## Listing and screenshots
-
-Proposed title: **Sleep timer**. Proposed short description: **Set a sleep timer for your media, with optional fade and shake to extend.** Confirm that copy against device results; fade is deliberately skipped on unsupported/ambiguous routes and API 26–32. Do not promise universal player/cast, OEM, overnight or Android 17 reliability before it is measured.
-
-Use the existing native screenshot tests to review Home idle/running and Settings in light/dark and adaptive text layouts. Final listing captures should come from the reviewed candidate, showing genuine configured states. Capture eligible notification fallback/promotion, both widgets and a tile on the platforms that actually support them. Use wallpaper-derived colors as examples; do not imply a purple brand palette. Crop no disclosure, unsupported state or failed result out of a claim. No real player metadata, account notifications or personal wallpaper in store images. Tablet/foldable images require corresponding device validation; pseudo-locales are QA assets, not localized store translations.
-
-## Staged rollout and recovery
-
-Internal testing precedes closed testing, then production 1% → 10% → 50% → 100%. Proposed internal gates: at least 24 h at 1%, 48 h at 10% and 72 h at 50%, with enough actual usage to assess the release; elapsed time alone never authorizes expansion. Owner approves each increase.
-
-Hold expansion or halt rollout for any unsafe volume restoration, failed reproducible deadline test, crash/ANR/wake-lock regression or unresolved critical manual case. Proposed stricter internal vitals targets are user-perceived crash rate below 0.1% and ANR rate below 0.05%; these are project targets, not quoted Play thresholds. Inspect device/OS clusters and excessive partial wake locks in Android vitals, without adding an analytics SDK. Preserve the previous known-good source/signing artifacts; a corrective upload uses a higher code and the same established identity. Do not assume a store downgrade restores user state safely.
-
-All rollout, listing, policy hosting, signing and upload actions remain owner-controlled future work.
+The first production release goes to everyone in the countries you choose. Use a staged rollout for updates: 1 % → 10 % → 50 % → 100 %, with at least one day between steps. Stop it when crashes, ANRs or excessive wake locks rise in Android vitals, or when somebody reports a timer that did not stop, or sudden loud volume. A fix always needs a higher version code.
