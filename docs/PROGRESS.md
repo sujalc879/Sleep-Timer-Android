@@ -15,7 +15,7 @@ Every feature in the [brief](../AGENTS.md) is implemented, and the release versi
 
 <!-- GATE -->
 
-On an Android 8.0 emulator: fade and stop, extend and stop during a fade, a player that ignores audio focus, a gap between two songs, a killed process with the screen off, cold starts from the launcher and shortcuts, and the notification. Details are in the [manual test plan](MANUAL_TEST_PLAN.md#emulator-evidence-december-2526). An emulator is not evidence for real players, Bluetooth, battery managers or performance.
+On an Android 8.0 emulator: fade and stop, extend and stop during a fade, a player that ignores audio focus, a gap between two songs, a killed process with the screen off, an app update during a timer, screen locking, cold starts from the launcher and shortcuts, and the notification. The optimized release build passed its own 10-second test there, with both widgets and the tile. Details are in the [manual test plan](MANUAL_TEST_PLAN.md#emulator-evidence-december-2526). An emulator is not evidence for real players, Bluetooth, battery managers or performance.
 
 ## What changed on December 25 and 26
 
@@ -26,6 +26,7 @@ Problems that would have reached users, all fixed with a test:
 - A cold start on a slow phone could crash the app and lose the timer ([D088](DECISIONS.md#d088--start-the-service-without-a-deadline-while-the-app-is-visible)).
 - Slow, strong shakes were not recognized ([D086](DECISIONS.md#d086--count-a-shake-by-pushes-at-any-sensor-rate)).
 - Reopening the app from Recents could start a new timer ([D092](DECISIONS.md#d092--an-old-launch-never-starts-a-timer)).
+- Both widgets stayed empty in the optimized release build ([D097](DECISIONS.md#d097--keep-constructors-that-old-libraries-create-by-reflection)).
 - Settings showed "+ %1$d min" instead of "Extend by", and three more wrong texts ([D089](DECISIONS.md#d089--resource-names-are-unique-across-modules)).
 - The Start button was off screen on small phones, one repeat day was cut off in the Nightly sheet, and the one-minute warning stayed silent when *Vibrate on tap* was off.
 
