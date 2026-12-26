@@ -11,6 +11,7 @@ data class SettingsUiState(
     val batteryUnrestricted: Boolean = false,
     val notificationAccess: Boolean = false,
     val tileAdded: Boolean = false,
+    val version: String = "",
 )
 
 data class SettingsActions(

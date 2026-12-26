@@ -71,7 +71,7 @@ fun SettingsScreen(
                 startingSettings(state, actions)
                 appearanceSettings(state, actions)
                 reliabilitySettings(state, actions)
-                aboutSettings(actions)
+                aboutSettings(state, actions)
             }
         }
     }

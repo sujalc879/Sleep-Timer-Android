@@ -1,6 +1,6 @@
 # Privacy policy for Sleep timer
 
-Effective December 25, 2026. This policy covers the Sleep timer app for Android (`com.sujal.sleeptimer`), published by its developer on GitHub and Google Play.
+Effective December 26, 2026. This policy covers the Sleep timer app for Android (`com.sujal.sleeptimer`), published by its developer on GitHub and Google Play.
 
 Sleep timer works entirely on your phone. It has no accounts, no ads, no analytics and no internet permission, so it cannot send your data to the developer or to anyone else.
 
@@ -22,7 +22,7 @@ The motion sensor is used only while a timer is running, to notice a shake. Its 
 
 ## Diagnostics
 
-Diagnostics are a short list of internal timer events, kept in memory. They leave your phone only if you tap Share diagnostics and choose who receives them. They contain no player names or media details.
+Diagnostics are a short list of internal timer events, kept in memory, with the app version, Android version and phone model. They leave your phone only if you tap Share diagnostics and choose who receives them. They contain no player names or media details.
 
 ## Google Play statistics
 

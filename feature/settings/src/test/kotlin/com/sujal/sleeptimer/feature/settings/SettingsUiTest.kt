@@ -156,7 +156,7 @@ class SettingsUiTest {
         rule.setContent {
             SleepTimerTheme(dynamicColor = false) {
                 SettingsScreen(
-                    SettingsUiState(),
+                    SettingsUiState(version = "1.0.0"),
                     settingsActions(
                         privacy = { opened += "privacy" },
                         source = { opened += "source" },
@@ -171,6 +171,8 @@ class SettingsUiTest {
             rule.onNodeWithText(row).assertIsDisplayed().performClick()
         }
         assertThat(opened).containsExactly("privacy", "source", "licenses").inOrder()
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Version"))
+        rule.onNode(hasText("Version") and hasText("1.0.0")).assertIsDisplayed()
     }
 
     @Test fun bundledLicensesCoverApacheAndProtocolBuffers() {

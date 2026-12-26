@@ -69,6 +69,7 @@ class SettingsViewModel @Inject constructor(
                 true,
             context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context),
             com.sujal.sleeptimer.core.system.TileMembership(context).added,
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(),
         )
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.Eagerly, SettingsUiState())
 
