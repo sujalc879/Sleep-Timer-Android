@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
@@ -123,6 +124,7 @@ private fun LazyListScope.extendingSettings(state: SettingsUiState, actions: Set
             actions.extend,
             first = !state.hasAccelerometer,
             value = pluralStringResource(R.plurals.minutes, minutes, minutes),
+            mark = SettingMark.PICKER,
         )
     }
     item {
@@ -133,6 +135,7 @@ private fun LazyListScope.extendingSettings(state: SettingsUiState, actions: Set
             last = true,
             supporting = stringResource(R.string.warning_support),
             value = stringResource(warningLabel(state.settings.warning)),
+            mark = SettingMark.PICKER,
         )
     }
 }
@@ -163,6 +166,7 @@ private fun LazyListScope.startingSettings(state: SettingsUiState, actions: Sett
             SleepTimerSymbol.TIMER,
             actions.tile,
             value = stringResource(if (state.tileAdded) R.string.added else R.string.add),
+            mark = if (state.tileAdded) SettingMark.DONE else null,
         )
     }
     item {
@@ -213,6 +217,7 @@ private fun LazyListScope.reliabilitySettings(state: SettingsUiState, actions: S
             first = true,
             supporting = stringResource(R.string.test_support),
             enabled = !state.running,
+            titleColor = MaterialTheme.colorScheme.primary,
         )
     }
     item {
@@ -223,6 +228,7 @@ private fun LazyListScope.reliabilitySettings(state: SettingsUiState, actions: S
             actions.battery,
             supporting = stringResource(R.string.battery_support),
             value = stringResource(status),
+            mark = if (state.batteryUnrestricted) SettingMark.DONE else null,
         )
     }
     item {
@@ -235,6 +241,9 @@ private fun LazyListScope.reliabilitySettings(state: SettingsUiState, actions: S
             value = stringResource(status),
         )
     }
+    if (state.adminActive) {
+        item { SettingLink(R.string.manage_admin, SleepTimerSymbol.PHONE, { actions.screenOff(false) }) }
+    }
     item {
         SettingLink(
             R.string.diagnostics,
@@ -244,24 +253,13 @@ private fun LazyListScope.reliabilitySettings(state: SettingsUiState, actions: S
             supporting = stringResource(R.string.diagnostics_support),
         )
     }
-    if (state.adminActive) {
-        item {
-            SettingLink(
-                R.string.manage_admin,
-                SleepTimerSymbol.PHONE,
-                { actions.screenOff(false) },
-                first = true,
-                last = true,
-            )
-        }
-    }
 }
 
 @Composable
 internal fun SectionTitle(title: Int) {
     Text(
         stringResource(title),
-        Modifier.padding(start = 16.dp, top = 30.dp, bottom = 10.dp).semantics { heading() },
+        Modifier.padding(start = 16.dp, top = 22.dp, bottom = 6.dp).semantics { heading() },
         color = MaterialTheme.colorScheme.primary,
         style = MaterialTheme.typography.labelLarge,
     )
@@ -283,18 +281,23 @@ private fun FadeSetting(state: SettingsUiState, actions: SettingsActions) {
             label,
             SleepTimerSymbol.VOLUME_DOWN,
             supporting = stringResource(R.string.fade_support),
-            trailing = { Text(text) },
-        )
-        val slider = rememberSliderState(value, steps = FADE_STEPS - 1, trackRange = 0f..MAX_FADE_SECONDS)
-        slider.value = value
-        Slider(
-            slider,
-            { value = it.roundToInt().toFloat() },
-            Modifier.padding(start = 56.dp, end = 16.dp).semantics {
-                contentDescription = label
-                stateDescription = text
+            trailing = { SettingValue(text) },
+            control = {
+                val slider = rememberSliderState(value, steps = FADE_STEPS - 1, trackRange = 0f..MAX_FADE_SECONDS)
+                slider.value = value
+                Slider(
+                    slider,
+                    { value = it.roundToInt().toFloat() },
+                    Modifier.semantics {
+                        contentDescription = label
+                        stateDescription = text
+                    },
+                    onValueChangeFinished = {
+                        actions.change { it.copy(fadeMillis = value.roundToInt() * MILLIS_PER_SECOND) }
+                    },
+                    track = { SliderDefaults.Track(it, drawStopIndicator = null, drawTick = { _, _ -> }) },
+                )
             },
-            onValueChangeFinished = { actions.change { it.copy(fadeMillis = value.roundToInt() * MILLIS_PER_SECOND) } },
         )
     }
 }
@@ -302,17 +305,23 @@ private fun FadeSetting(state: SettingsUiState, actions: SettingsActions) {
 @Composable
 private fun ThemeSetting(state: SettingsUiState, actions: SettingsActions) {
     SegmentedSettingsCard(first = Build.VERSION.SDK_INT < Build.VERSION_CODES.S, last = false) {
-        SettingRow(stringResource(R.string.theme), SleepTimerSymbol.CONTRAST)
-        SleepTimerConnectedChoices(
-            listOf(
-                TimerChoice(stringResource(R.string.light), ThemeMode.LIGHT.ordinal),
-                TimerChoice(stringResource(R.string.dark), ThemeMode.DARK.ordinal),
-                TimerChoice(stringResource(R.string.system), ThemeMode.SYSTEM.ordinal),
-            ),
-            setOf(state.settings.theme.ordinal),
-            { index -> actions.change { it.copy(theme = ThemeMode.entries[index]) } },
+        SettingRow(
             stringResource(R.string.theme),
-            Modifier.padding(start = 56.dp, end = 16.dp, bottom = 16.dp),
+            SleepTimerSymbol.CONTRAST,
+            control = {
+                SleepTimerConnectedChoices(
+                    listOf(
+                        TimerChoice(stringResource(R.string.light), ThemeMode.LIGHT.ordinal),
+                        TimerChoice(stringResource(R.string.dark), ThemeMode.DARK.ordinal),
+                        TimerChoice(stringResource(R.string.system), ThemeMode.SYSTEM.ordinal),
+                    ),
+                    setOf(state.settings.theme.ordinal),
+                    { index -> actions.change { it.copy(theme = ThemeMode.entries[index]) } },
+                    stringResource(R.string.theme),
+                    Modifier.padding(top = 4.dp),
+                    height = 40.dp,
+                )
+            },
         )
     }
 }

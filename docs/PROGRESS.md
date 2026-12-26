@@ -42,6 +42,20 @@ Problems that would have reached users, all fixed with a test:
 
 New: an About section with the privacy policy, license notices and version, TalkBack announcements, the Google Play listing with images made from the app, a contributor guide, issue templates and CI.
 
+## Differences from the design
+
+Home and Settings were compared with the pictures at three times their size ([D100](DECISIONS.md#d100--measure-the-design-instead-of-estimating-it)). These differences are intended:
+
+| Difference | Reason |
+|---|---|
+| Title 24 sp instead of 22, countdown 72 sp instead of 68 while idle, 24 dp corners in Settings instead of 28 | The brief gives these numbers |
+| A small gap at 12 o'clock between the arc and the track | The brief asks for gaps, as in Material 3 |
+| Rounded icon shapes, square inner ends of the slider | Material Symbols Rounded and the Material slider |
+| Values in Settings end 16 dp from the edge, like the switches. In the picture they end at 8 dp | Material's row padding |
+| The main buttons sit 16 dp lower | The picture has no navigation bar, which takes that room on a phone |
+| More rows: diagnostics, screen-lock access, About | Additions from the brief, and what Google Play and the licenses require |
+| Wallpaper colors | The purple in the pictures is an example |
+
 ## Open before the release
 
 | ID | What | Who |

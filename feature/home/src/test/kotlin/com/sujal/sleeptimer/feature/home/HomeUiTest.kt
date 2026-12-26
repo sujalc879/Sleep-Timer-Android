@@ -138,11 +138,11 @@ class HomeUiTest {
             SideEffect { screenCompositions++ }
             SleepTimerTheme(dynamicColor = false) { HomeScreen(currentLayout, homeActions(), {}, liveState = live) }
         }
-        rule.onNodeWithText("− 5 min").assertIsEnabled()
+        rule.onNodeWithContentDescription("Remove 5 minutes").assertIsEnabled()
         val before = screenCompositions
         rule.runOnIdle { live.value = live.value.copy(remainingMillis = 300 * TimerLimits.SECOND, progress = 0.5f) }
         rule.onNodeWithText("05:00", useUnmergedTree = true).assertExists()
-        rule.onNodeWithText("− 5 min").assertIsNotEnabled()
+        rule.onNodeWithContentDescription("Remove 5 minutes").assertIsNotEnabled()
         rule.runOnIdle {
             assertThat(screenCompositions).isEqualTo(before)
             assertThat(live.value.forLayout()).isEqualTo(layout)
@@ -226,7 +226,7 @@ class HomeUiTest {
             live.value = live.value.copy(remainingMillis = live.value.remainingMillis - TimerLimits.SECOND)
         }
         rule.onNodeWithText("44:59", useUnmergedTree = true).assertExists()
-        rule.onNodeWithText("− 5 min").assertIsEnabled()
+        rule.onNodeWithContentDescription("Remove 5 minutes").assertIsEnabled()
     }
 
     @Test fun presetsKeyboardAndTalkBackRangeActionsChangeTheSameDuration() {
@@ -293,7 +293,7 @@ class HomeUiTest {
         rule.runOnIdle { assertThat(state.durationMillis).isEqualTo(45 * TimerLimits.MINUTE) }
         rule.onNodeWithContentDescription("Start").performClick()
         rule.onNodeWithContentDescription("Open settings").assertDoesNotExist()
-        rule.onNodeWithText("− 5 min").assertIsNotEnabled()
+        rule.onNodeWithContentDescription("Remove 5 minutes").assertIsNotEnabled()
         rule.onNodeWithContentDescription("Stop").performClick()
         rule.runOnIdle { assertThat(stops).isEqualTo(1) }
     }

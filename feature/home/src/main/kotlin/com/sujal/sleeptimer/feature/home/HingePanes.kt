@@ -67,8 +67,7 @@ internal fun HingeHomePanels(
             }
         }
         HingePane(panes.controls) {
-            if (running) RunningDetails(state) else Presets(state, actions)
-            BottomActions(state, actions, running, primaryModifier, liveState)
+            PaneControls(state, actions, running, primaryModifier = primaryModifier, liveState = liveState)
         }
     }
 }

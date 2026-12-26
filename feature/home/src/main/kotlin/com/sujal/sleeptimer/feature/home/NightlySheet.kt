@@ -221,7 +221,7 @@ private fun NightlyDurationFields(
         val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
         SheetSection(R.string.duration)
         SleepTimerConnectedChoices(
-            PRESET_MINUTES.map { TimerChoice(stringResource(R.string.preset, it), it) },
+            presetChoices(),
             if (custom) emptySet() else setOf((duration / TimerLimits.MINUTE).toInt()),
             onPreset,
             stringResource(R.string.more_presets),

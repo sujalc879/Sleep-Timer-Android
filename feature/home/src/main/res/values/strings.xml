@@ -16,9 +16,12 @@
     <string name="nightly">Nightly</string>
     <string name="start">Start</string>
     <string name="stop">Stop</string>
-    <string name="reduce">− 5 min</string>
+    <string name="reduce">− %1$d min</string>
     <string name="extend">+ %1$d min</string>
     <string name="preset">%1$d min</string>
+    <string name="preset_short" translatable="false">%1$d</string>
+    <plurals name="reduce_description"><item quantity="one">Remove %d minute</item><item quantity="other">Remove %d minutes</item></plurals>
+    <plurals name="extend_description"><item quantity="one">Add %d minute</item><item quantity="other">Add %d minutes</item></plurals>
     <string name="ends_at">Ends at %1$s</string>
     <string name="duration_control">Timer duration</string>
     <string name="remaining_control">Time remaining</string>

@@ -56,7 +56,8 @@ private const val MINUTES_PER_HOUR = 60
 
 @Suppress("MagicNumber") // Product's connected preset choices, expressed directly.
 internal val PRESET_MINUTES = listOf(15, 30, 45, 60)
-internal const val REDUCE_MILLIS = 5 * TimerLimits.MINUTE
+internal const val REDUCE_MINUTES = 5
+internal const val REDUCE_MILLIS = REDUCE_MINUTES * TimerLimits.MINUTE
 
 /** Clock-only fields are read by the dial; they must not invalidate the screen layout. */
 internal fun HomeUiState.forLayout(): HomeUiState = copy(

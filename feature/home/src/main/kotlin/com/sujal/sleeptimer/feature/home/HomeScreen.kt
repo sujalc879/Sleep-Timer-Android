@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -129,7 +130,7 @@ private fun HomeContent(
                 )
                 val current = if (running == state.running) Modifier else Modifier.clearAndSetSemantics {}
                 val content = current.fillMaxWidth().verticalScroll(rememberScrollState())
-                    .bodyHeight(wide, largeText, maxHeight).padding(16.dp)
+                    .bodyHeight(wide, largeText, maxHeight).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
                 if (panes == null) {
                     HomePanels(
                         branch,
@@ -160,6 +161,7 @@ internal fun readinessLabel(state: HomeUiState): String = if (state.needsAttenti
 
 @Composable
 internal fun StatusChips(state: HomeUiState, actions: HomeActions) {
+    val border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = MaterialTheme.colorScheme.outline)
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AssistChip(
             onClick = actions.onReadiness,
@@ -174,6 +176,7 @@ internal fun StatusChips(state: HomeUiState, actions: HomeActions) {
                     MaterialTheme.colorScheme.primary,
                 )
             },
+            border = border,
         )
         AssistChip(
             onClick = actions.onTest,
@@ -181,6 +184,7 @@ internal fun StatusChips(state: HomeUiState, actions: HomeActions) {
             leadingIcon = {
                 SleepTimerIcon(SleepTimerSymbol.TIMER, null, Modifier.size(18.dp), MaterialTheme.colorScheme.primary)
             },
+            border = border,
         )
     }
 }
@@ -200,29 +204,9 @@ private fun HomePanels(
     controlsInset: Dp = 0.dp,
 ) {
     if (wide) {
-        Row(
-            modifier,
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (!running) StatusChips(state, actions)
-                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    HomeDial(
-                        state,
-                        actions,
-                        Modifier.size(minOf(306.dp, maxWidth, maxHeight)).then(dialModifier),
-                        liveState,
-                    )
-                }
-            }
-            Column(
-                Modifier.weight(1f).widthIn(max = 420.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp),
-            ) {
-                if (running) RunningDetails(state) else Presets(state, actions)
-                BottomActions(state, actions, running, primaryModifier, liveState)
-            }
+        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+            if (!running) StatusChips(state, actions)
+            WidePanes(state, actions, running, Modifier.weight(1f), dialModifier, primaryModifier, liveState)
         }
     } else {
         // Three groups share the spare height and scroll only when a short window or large text needs it.
@@ -248,6 +232,53 @@ private fun HomePanels(
         }
     }
 }
+
+/** The dial beside its controls, on one line. Both stay together in the middle of a tablet instead of spreading out. */
+@Composable
+private fun WidePanes(
+    state: HomeUiState,
+    actions: HomeActions,
+    running: Boolean,
+    modifier: Modifier = Modifier,
+    dialModifier: Modifier = Modifier,
+    primaryModifier: Modifier = Modifier,
+    liveState: HomeBranchState? = null,
+) {
+    Row(
+        modifier.widthIn(max = 960.dp),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+            HomeDial(
+                state,
+                actions,
+                Modifier.size(minOf(306.dp, maxWidth, maxHeight)).then(dialModifier),
+                liveState,
+            )
+        }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            PaneControls(state, actions, running, primaryModifier = primaryModifier, liveState = liveState)
+        }
+    }
+}
+
+/** The controls of a wide or folded window, close enough together for one thumb. */
+@Composable
+internal fun PaneControls(
+    state: HomeUiState,
+    actions: HomeActions,
+    running: Boolean,
+    modifier: Modifier = Modifier,
+    primaryModifier: Modifier = Modifier,
+    liveState: HomeBranchState? = null,
+) {
+    Column(modifier.widthIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        if (running) RunningDetails(state) else Presets(state, actions)
+        BottomActions(state, actions, running, primaryModifier, liveState)
+    }
+}
+
 private const val EXPANDED_WIDTH = 600
 private const val COMFORTABLE_WIDTH = 360
 

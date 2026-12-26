@@ -8,6 +8,7 @@ Recorded 2026-11-03 (Asia/Kolkata). “Accepted” describes the planned design,
 |---|---|
 | D002, D003, D025: JDK 17 and platform 37.0 | [D071](#d071--use-temurin-21-with-java-and-kotlin-output-at-17), [D075](#d075--compile-against-android-17s-minor-sdk-371) |
 | D005, D034: Material 3 pre-release versions | [D072](#d072--let-the-stable-compose-bom-select-material-3) |
+| D034: 80 dp waves; D090: `bedtime` for Nightly | [D100](#d100--measure-the-design-instead-of-estimating-it) |
 | D012 (routing), D030: skipping the fade on ordinary phones | [D078](#d078--fade-the-output-that-the-music-volume-belongs-to) |
 | D039, D044, D048: new library versions fail the build | [D084](#d084--report-dependency-updates-without-failing-the-build) |
 | D054: version 0.1.0 | [D095](#d095--version-100-and-reports-that-say-where-they-come-from) |
@@ -681,3 +682,16 @@ An Android 15 emulator showed this with the silent test player. No earlier test 
 The brief asks to lower the volume to `getStreamMinVolume`, "not mute". On nearly every phone that minimum is 0 for music, and 0 is mute: Android 16 QPR1 and newer even report every player as muted there (D098). Players can also react to it. Users report, for example, that Spotify [starts by itself when the phone is unmuted](https://community.spotify.com/t5/Android/Spotify-auto-starts-when-phone-is-quot-un-muted-quot/td-p/5387165). If a player pauses at volume 0 and plays on when the volume returns, the timer finds silence at the end, restores the volume, and the music comes back for the rest of the night. How individual players behave has not been verified; case C11 in the manual test plan checks it.
 
 The fade now ends on the first audible step on every Android version, as it already did on Android 8.0 and 8.1 (D015). On a scale of 15 steps that is close to silence, so the end still sounds like a fade. A higher minimum set by the phone is respected, and a volume that is already at step 1 is not faded.
+
+## D100 — Measure the design instead of estimating it
+
+Home and Settings were rendered at the scale of the pictures in `/design`, placed next to them, and measured. The app had been close, but smaller, coarser or looser in many places. Changed to the measured values:
+
+- **Text:** the design sets the system font without extra letter spacing, so body, label and title styles do too. The end time and the labels of 56 dp buttons are 16 sp. With these widths, "One-minute warning" fits on one line, as drawn.
+- **Running ring:** 16 waves per turn, 4.8 dp up and down, 10 dp thick. Before, it had 11 waves of 9.9 dp. Material can lower a wave only after it has drawn it at full height once; until then it draws a flat ring. The wave therefore starts full and settles within half a second.
+- **Buttons:** − and + are icons, connected buttons are 2 dp apart, and the theme buttons are 40 dp high. If the icons don't fit, both pills show signed text. If "15 min" doesn't fit, all four presets show the number alone, as the brief allows; TalkBack still reads "15 min".
+- **Settings:** 72 dp rows, filled icons, a check icon and a chevron after the value, the test in the accent color, no dots on the slider, and Material's large app bar with its 28 sp title.
+- **Icons:** Nightly uses the moon `dark_mode`, which the pictures show everywhere. The brief's text names `bedtime`, but for icons the pictures are the authority. The phone icon has solid areas above and below its screen.
+- **Wide windows:** the dial and its controls stay together in the middle, at most 960 dp wide, instead of spreading over a tablet.
+
+Where the brief gives a number, the number wins over the picture. The differences that remain are listed in [PROGRESS](PROGRESS.md#differences-from-the-design).

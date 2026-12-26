@@ -172,6 +172,8 @@ class StoreImagesTest {
             .build()
         rule.runOnUiThread { ViewCompat.dispatchApplyWindowInsets(rule.activity.window.decorView, bars) }
         rule.mainClock.advanceTimeByFrame()
+        // The wave of the running ring starts at full height and settles.
+        rule.mainClock.advanceTimeBy(WAVE_SETTLE_MILLIS)
         if (scrollTo != null) scrollToTop(scrollTo)
         rule.onRoot().captureRoboImage("$IMAGES/$name.png")
         dropAlpha(File("$IMAGES/$name.png"))
@@ -189,7 +191,7 @@ class StoreImagesTest {
         generateSequence(top) { it + 1 }.first { index ->
             list.performScrollToIndex(index)
             val position = rule.onNodeWithText(title).fetchSemanticsNode().positionInRoot.y
-            position < rule.activity.resources.displayMetrics.heightPixels / 4
+            position < rule.activity.resources.displayMetrics.heightPixels / 3
         }
     }
 
@@ -232,6 +234,7 @@ class StoreImagesTest {
         const val IMAGES = "../fastlane/metadata/android/en-US/images"
         const val REMAINING = (24 * 60 + 18) * TimerLimits.SECOND
         const val STATUS_BAR = 24
+        const val WAVE_SETTLE_MILLIS = 2_000L
         const val ICON = 512
         const val FEATURE_ICON = 160
         const val PNG_COLOR_TYPE = 25

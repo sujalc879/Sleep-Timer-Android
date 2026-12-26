@@ -4,12 +4,13 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -24,14 +25,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.sujal.sleeptimer.core.designsystem.DialPresentation
+import com.sujal.sleeptimer.core.designsystem.SleepTimerAdjustButton
 import com.sujal.sleeptimer.core.designsystem.SleepTimerConnectedChoices
 import com.sujal.sleeptimer.core.designsystem.SleepTimerDial
 import com.sujal.sleeptimer.core.designsystem.SleepTimerIcon
@@ -105,11 +106,20 @@ internal fun finishedMessage(result: StopResult?): String? = result?.let {
     )
 }
 
+/** Narrow phones and large text show the number alone. TalkBack always reads the full label. */
+@Composable
+internal fun presetChoices(): List<TimerChoice> = PRESET_MINUTES.map { minutes ->
+    TimerChoice(
+        stringResource(R.string.preset, minutes),
+        minutes,
+        shortLabel = stringResource(R.string.preset_short, minutes),
+    )
+}
+
 @Composable
 internal fun Presets(state: HomeUiState, actions: HomeActions) {
-    val options = PRESET_MINUTES.map { TimerChoice(stringResource(R.string.preset, it), it) }
     SleepTimerConnectedChoices(
-        options,
+        presetChoices(),
         setOf((state.durationMillis / TimerLimits.MINUTE).toInt()),
         actions.onPreset,
         stringResource(R.string.more_presets),
@@ -120,7 +130,7 @@ internal fun Presets(state: HomeUiState, actions: HomeActions) {
 internal fun RunningDetails(state: HomeUiState) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (state.settings.shakeToExtend && state.shakeMonitoringActive) {
-            Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Row(
                     Modifier.padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -147,23 +157,31 @@ internal fun RunningDetails(state: HomeUiState) {
                 }
             }
         }
-        val steps = buildList {
-            if (state.settings.fadeMillis >
-                0
-            ) {
-                add(stringResource(R.string.pipeline_fade, state.settings.fadeMillis / TimerLimits.SECOND))
+        Pipeline(state)
+    }
+}
+
+/** What happens at the end, in order. A chevron moves to the next line together with its step. */
+@Composable
+private fun Pipeline(state: HomeUiState) {
+    val steps = buildList {
+        val fade = state.settings.fadeMillis / TimerLimits.SECOND
+        if (fade > 0) add(stringResource(R.string.pipeline_fade, fade))
+        add(stringResource(R.string.pipeline_stop))
+        if (state.settings.screenOff && state.screenLockAvailable) add(stringResource(R.string.pipeline_screen))
+    }
+    FlowRow(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        steps.forEachIndexed { index, step ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                val color = MaterialTheme.colorScheme.onSurfaceVariant
+                if (index > 0) SleepTimerIcon(SleepTimerSymbol.CHEVRON, null, Modifier.size(16.dp), color)
+                Text(step, color = color, style = MaterialTheme.typography.labelMedium)
             }
-            add(stringResource(R.string.pipeline_stop))
-            if (state.settings.screenOff && state.screenLockAvailable) add(stringResource(R.string.pipeline_screen))
         }
-        val separator = if (LocalLayoutDirection.current == LayoutDirection.Rtl) "  ‹  " else "  ›  "
-        Text(
-            steps.joinToString(separator),
-            Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.labelMedium,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 
@@ -183,15 +201,19 @@ internal fun BottomActions(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val extension = (state.settings.extendMillis / TimerLimits.MINUTE).toInt()
+        val amounts = listOf(REDUCE_MINUTES, extension).map { stringResource(R.string.preset, it) }
         if (running) {
-            FilledTonalButton(
+            SleepTimerAdjustButton(
+                SleepTimerSymbol.REMOVE,
+                amounts.first(),
+                stringResource(R.string.reduce, REDUCE_MINUTES),
+                pluralStringResource(R.plurals.reduce_description, REDUCE_MINUTES, REDUCE_MINUTES),
                 actions.onReduce,
-                Modifier.weight(1f).heightIn(min = 56.dp),
+                Modifier.weight(1f),
                 enabled = reduceEnabled,
-                contentPadding = PaddingValues(horizontal = 8.dp),
-            ) {
-                Text(stringResource(R.string.reduce), textAlign = TextAlign.Center)
-            }
+                rowLabels = amounts,
+            )
         } else {
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 LabeledAction(stringResource(R.string.custom), SleepTimerSymbol.CLOCK, actions.onCustom)
@@ -204,16 +226,15 @@ internal fun BottomActions(
             modifier,
         )
         if (running) {
-            FilledTonalButton(
+            SleepTimerAdjustButton(
+                SleepTimerSymbol.ADD,
+                amounts.last(),
+                stringResource(R.string.extend, extension),
+                pluralStringResource(R.plurals.extend_description, extension, extension),
                 actions.onExtend,
-                Modifier.weight(1f).heightIn(min = 56.dp),
-                contentPadding = PaddingValues(horizontal = 8.dp),
-            ) {
-                Text(
-                    stringResource(R.string.extend, state.settings.extendMillis / TimerLimits.MINUTE),
-                    textAlign = TextAlign.Center,
-                )
-            }
+                Modifier.weight(1f),
+                rowLabels = amounts,
+            )
         } else {
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                 LabeledAction(stringResource(R.string.nightly), SleepTimerSymbol.MOON, actions.onNightly)

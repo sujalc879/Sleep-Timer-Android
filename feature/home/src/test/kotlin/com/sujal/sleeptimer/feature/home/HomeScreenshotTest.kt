@@ -75,6 +75,8 @@ class HomeScreenshotTest {
             SleepTimerTheme(dynamicColor = false, darkTheme = dark) { HomeScreen(state, homeActions(), {}) }
         }
         rule.mainClock.advanceTimeByFrame()
+        // The wave of the running ring starts at full height and settles.
+        rule.mainClock.advanceTimeBy(TRANSITION_SETTLE_MILLIS)
         rule.onRoot().captureRoboImage("src/test/screenshots/home-$name.png")
     }
 

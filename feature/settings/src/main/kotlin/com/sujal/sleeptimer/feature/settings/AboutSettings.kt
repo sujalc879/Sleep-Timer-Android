@@ -6,7 +6,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,11 +44,7 @@ internal fun LazyListScope.aboutSettings(state: SettingsUiState, actions: Settin
     item {
         SegmentedSettingsCard(first = false, last = true, Modifier.semantics(mergeDescendants = true) {}) {
             SettingRow(stringResource(R.string.version), SleepTimerSymbol.MOON, trailing = {
-                Text(
-                    state.version,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                SettingValue(state.version)
             })
         }
     }

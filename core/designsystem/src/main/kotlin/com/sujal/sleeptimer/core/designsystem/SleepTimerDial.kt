@@ -19,11 +19,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
@@ -43,6 +46,7 @@ import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlinx.coroutines.launch
 
 @Composable
 fun SleepTimerDial(
@@ -74,24 +78,38 @@ fun SleepTimerDial(
         contentAlignment = Alignment.Center,
     ) {
         if (presentation.running) {
-            val stroke = with(LocalDensity.current) { Stroke(12.dp.toPx(), cap = StrokeCap.Round) }
-            val animate = ValueAnimator.areAnimatorsEnabled()
-            CircularWavyProgressIndicator(
-                progress = { presentation.progress.coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxSize().padding(3.dp).clearAndSetSemantics {},
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.secondaryContainer,
-                stroke = stroke,
-                trackStroke = stroke,
-                amplitude = { if (animate) (it / WAVE_FLATTEN_POINT).coerceIn(0f, 1f) else 0f },
-                wavelength = 80.dp,
-                waveSpeed = if (animate) 10.dp else 0.dp,
-            )
+            RunningRing(presentation.progress, Modifier.fillMaxSize().padding(3.dp))
         } else {
             IdleDial(presentation.minutes, update, finish, Modifier.fillMaxSize())
         }
         DialText(presentation)
     }
+}
+
+@Composable
+private fun RunningRing(progress: Float, modifier: Modifier = Modifier) {
+    val stroke = with(LocalDensity.current) { Stroke(10.dp.toPx(), cap = StrokeCap.Round) }
+    val animate = ValueAnimator.areAnimatorsEnabled()
+    // Material can lower only a wave that it has already drawn at full height; before that it would stay flat (D100).
+    val scope = rememberCoroutineScope()
+    var drawn by remember { mutableStateOf(false) }
+    CircularWavyProgressIndicator(
+        progress = { progress.coerceIn(0f, 1f) },
+        modifier = modifier.clearAndSetSemantics {}.drawWithContent {
+            drawContent()
+            if (!drawn) scope.launch { drawn = true }
+        },
+        color = MaterialTheme.colorScheme.primary,
+        trackColor = MaterialTheme.colorScheme.secondaryContainer,
+        stroke = stroke,
+        trackStroke = stroke,
+        amplitude = {
+            val height = if (drawn) WAVE_HEIGHT else 1f
+            if (animate) height * (it / WAVE_FLATTEN_POINT).coerceIn(0f, 1f) else 0f
+        },
+        wavelength = WAVELENGTH,
+        waveSpeed = if (animate) 10.dp else 0.dp,
+    )
 }
 
 @Composable
@@ -148,6 +166,10 @@ private const val THUMB_GAP = 9f
 private const val TOP_GAP = 3f
 private const val WAVE_FLATTEN_POINT = 0.03f
 
+/** Sixteen gentle waves on the 286 dp ring, measured in the design. */
+private val WAVELENGTH = 54.dp
+private const val WAVE_HEIGHT = 0.56f
+
 /** Keeps the text inside the ring on every dial size. The tall countdown needs more room beside the wave. */
 private const val TEXT_WIDTH_FRACTION = 0.72f
 private const val COUNTDOWN_WIDTH_FRACTION = 0.9f
@@ -178,7 +200,7 @@ private fun DialText(presentation: DialPresentation) {
         }
         Text(
             text = presentation.endLabel,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
