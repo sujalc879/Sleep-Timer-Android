@@ -20,9 +20,83 @@ class PlaybackPipelineTest {
 
         assertThat(result.status).isEqualTo(StopStatus.NOTHING_PLAYING)
         assertThat(result.detail).contains("remote playback unverified")
+        assertThat(result.completedElapsed).isEqualTo(PlaybackFixture.BASE_ELAPSED)
         assertThat(fixture.backend.sessionCalls).isEqualTo(0)
         assertThat(fixture.backend.focusCalls).isEqualTo(0)
         assertThat(fixture.backend.keyCalls).isEqualTo(0)
+    }
+
+    @Test
+    fun aTimerThatEndsBetweenTwoSongsStopsTheNextOne() = runTest {
+        val fixture = PlaybackFixture(testScheduler)
+        fixture.coordinator.observe()
+        fixture.backend.playing = false
+        fixture.backend.playsAgainAfter(fixture, 8 * TimerLimits.SECOND)
+
+        val result = fixture.coordinator.stop(fixture.run(), AppSettings(), fixture.token) {}
+
+        assertThat(result.status).isEqualTo(StopStatus.STOPPED)
+        assertThat(fixture.backend.playing).isFalse()
+        assertThat(result.completedElapsed - PlaybackFixture.BASE_ELAPSED).isEqualTo(8 * TimerLimits.SECOND)
+    }
+
+    @Test
+    fun aPlayerThatResumesAfterTheCallIsStopped() = runTest {
+        val fixture = PlaybackFixture(testScheduler)
+        fixture.backend.playing = false
+        fixture.backend.playsAgainAfter(fixture, 2 * TimerLimits.SECOND)
+        val deferred = fixture.run().copy(deferredUntilElapsed = fixture.clock.elapsedRealtime() + TimerLimits.MINUTE)
+
+        val result = fixture.coordinator.stop(deferred, AppSettings(), fixture.token) {}
+
+        assertThat(result.status).isEqualTo(StopStatus.STOPPED)
+        assertThat(fixture.backend.playing).isFalse()
+    }
+
+    @Test
+    fun aLongerSilenceAfterPlaybackEndsQuietly() = runTest {
+        val fixture = PlaybackFixture(testScheduler)
+        fixture.coordinator.observe()
+        fixture.backend.playing = false
+
+        val result = fixture.coordinator.stop(fixture.run(), AppSettings(), fixture.token) {}
+
+        assertThat(result.status).isEqualTo(StopStatus.NOTHING_PLAYING)
+        assertThat(result.completedElapsed - PlaybackFixture.BASE_ELAPSED).isEqualTo(15 * TimerLimits.SECOND)
+        assertThat(fixture.backend.focusCalls + fixture.backend.keyCalls + fixture.backend.sessionCalls).isEqualTo(0)
+    }
+
+    @Test
+    fun wakingThePhoneDuringTheGapLeavesTheUserInControl() = runTest {
+        val fixture = PlaybackFixture(testScheduler)
+        fixture.coordinator.observe()
+        fixture.backend.playing = false
+        fixture.backend.interactive = false
+        fixture.backend.playsAgainAfter(fixture, 5 * TimerLimits.SECOND)
+        val hook = fixture.backend.observeHook
+        fixture.backend.observeHook = { backend ->
+            if (fixture.clock.elapsedRealtime() >= PlaybackFixture.BASE_ELAPSED + 3 * TimerLimits.SECOND) {
+                backend.interactive = true
+            }
+            hook(backend)
+        }
+
+        val result = fixture.coordinator.stop(fixture.run(), AppSettings(), fixture.token) {}
+
+        assertThat(result.status).isEqualTo(StopStatus.NOTHING_PLAYING)
+        assertThat(fixture.backend.focusCalls + fixture.backend.keyCalls + fixture.backend.sessionCalls).isEqualTo(0)
+    }
+
+    /** The next song starts by itself, once. */
+    private fun FakePlaybackBackend.playsAgainAfter(fixture: PlaybackFixture, millis: Long) {
+        val start = fixture.clock.elapsedRealtime() + millis
+        var started = false
+        observeHook = { backend ->
+            if (!started && fixture.clock.elapsedRealtime() >= start) {
+                started = true
+                backend.playing = true
+            }
+        }
     }
 
     @Test

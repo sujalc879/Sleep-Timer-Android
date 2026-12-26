@@ -5,7 +5,6 @@ import com.sujal.sleeptimer.core.model.Diagnostics
 import com.sujal.sleeptimer.core.model.EffectToken
 import com.sujal.sleeptimer.core.model.FocusResult
 import com.sujal.sleeptimer.core.model.Interruption
-import com.sujal.sleeptimer.core.model.PlaybackBackend
 import com.sujal.sleeptimer.core.model.PlaybackObservation
 import com.sujal.sleeptimer.core.model.StopMethod
 import com.sujal.sleeptimer.core.model.StopResult
@@ -18,13 +17,13 @@ import kotlinx.coroutines.ensureActive
 
 @Suppress("ReturnCount") // Stop escalating immediately at every verified/deferred/cancelled boundary.
 internal class PlaybackStopper(
-    private val backend: PlaybackBackend,
+    private val backend: RecentPlayback,
     private val clock: Clock,
     private val diagnostics: Diagnostics,
 ) {
     suspend fun stop(run: TimerRun, token: EffectToken): StopResult {
         val probe = Probe(backend)
-        val initial = probe.read()
+        val initial = awaitNextTrack(run, token, probe)
         if (!token.isValid()) return result(StopStatus.CANCELLED)
         if (initial.mustDefer) return result(StopStatus.DEFERRED, detail = "Call or alarm in progress")
         if (probe.inactive(initial)) {
@@ -43,6 +42,26 @@ internal class PlaybackStopper(
         )
         if (stopped.status != StopStatus.STOPPED || backend.isInteractive()) return stopped
         return watchdog(token, probe, attempt, stopped)
+    }
+
+    /**
+     * Nothing sounds between two songs, during "Up next", or just after a call. If something played shortly before,
+     * wait for it to come back, so that a timer ending in such a gap still stops the next song. Waking the phone ends
+     * the wait: whatever starts then was started by the user.
+     */
+    private suspend fun awaitNextTrack(run: TimerRun, token: EffectToken, probe: Probe): PlaybackObservation {
+        val expected = run.deferredUntilElapsed != null || backend.within(RECENT_PLAYBACK)
+        val asleep = !backend.isInteractive()
+        val started = clock.elapsedRealtime()
+        var observation = probe.read()
+        if (!expected || !probe.inactive(observation)) return observation
+        while (probe.inactive(observation) && !observation.mustDefer && clock.elapsedRealtime() - started < TRACK_GAP) {
+            if (!token.isValid() || (asleep && backend.isInteractive())) break
+            delay(POLL_INTERVAL)
+            observation = probe.read()
+        }
+        diagnostics.record("playback_gap_ms:${clock.elapsedRealtime() - started}")
+        return observation
     }
 
     private suspend fun attemptPipeline(
@@ -166,7 +185,7 @@ internal class PlaybackStopper(
         var method = StopMethod.NONE
     }
 
-    private class Probe(private val backend: PlaybackBackend) {
+    private class Probe(private val backend: RecentPlayback) {
         private var observedRemote = false
 
         fun read(): PlaybackObservation = backend.observe().also { observedRemote = observedRemote || it.remotePlaying }
@@ -181,6 +200,12 @@ internal class PlaybackStopper(
         const val POLL_INTERVAL = 250L
         const val VERIFICATION_WINDOW = 3 * TimerLimits.SECOND
         const val WATCHDOG_WINDOW = 30 * TimerLimits.SECOND
+
+        /** Long enough for the pause between two videos, short enough to finish quietly after a manual pause. */
+        const val TRACK_GAP = 15 * TimerLimits.SECOND
+
+        /** Covers the observation at the start of the final window, 65 seconds before the end. */
+        const val RECENT_PLAYBACK = 90 * TimerLimits.SECOND
         const val KEY_ATTEMPTS = 2
     }
 }

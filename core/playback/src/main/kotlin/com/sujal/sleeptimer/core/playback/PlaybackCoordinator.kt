@@ -18,11 +18,12 @@ import kotlinx.coroutines.withContext
 
 /** The engine owns a bounded wake lease while executing these elapsed-realtime effects. */
 class PlaybackCoordinator(
-    private val backend: PlaybackBackend,
+    playbackBackend: PlaybackBackend,
     private val clock: Clock,
     diagnostics: Diagnostics,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : PlaybackController {
+    private val backend = RecentPlayback(playbackBackend, clock)
     private val fader = VolumeFader(backend, clock, diagnostics)
     private val stopper = PlaybackStopper(backend, clock, diagnostics)
 

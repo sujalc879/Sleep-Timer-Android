@@ -128,6 +128,8 @@ internal suspend fun EngineRuntime.executePipeline(
         if (restored || allowPlayingRecovery) record(initialRun.id, currentToken, null)
     }
     awaitElapsed(finalWindow(initialRun, activeSettings), currentToken)
+    // Tells the stop pipeline that something was playing, even if the timer then ends between two songs.
+    playback.observe()
     val warningJob = if (warningEnabled(initialRun, activeSettings)) {
         launch { deliverWarning(initialRun, activeSettings, currentToken) }
     } else {

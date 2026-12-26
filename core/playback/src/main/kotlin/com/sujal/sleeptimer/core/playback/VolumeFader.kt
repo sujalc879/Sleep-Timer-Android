@@ -33,7 +33,7 @@ internal class VolumeFader(
     ): FadeOutcome {
         // A stored record means an earlier fade was cut short. Never recapture its lowered volume as the original.
         run.fade?.let { return FadeOutcome(it, FadeStatus.INTERRUPTED) }
-        val observation = backend.observe()
+        val observation = awaitPlayback(run, token)
         val duration = minOf(
             settings.fadeMillis,
             run.endElapsed - clock.elapsedRealtime(),
@@ -78,6 +78,18 @@ internal class VolumeFader(
         return FadeOutcome(record, FadeStatus.INTERRUPTED)
     }
 
+    /** Between two songs nothing plays for a moment. The fade then starts with the next one, in the remaining time. */
+    private suspend fun awaitPlayback(run: TimerRun, token: EffectToken): PlaybackObservation {
+        var observation = backend.observe()
+        while (token.isValid() && !observation.playing && !observation.mustDefer) {
+            val remaining = run.endElapsed - clock.elapsedRealtime()
+            if (remaining <= 0) break
+            delay(minOf(POLL_INTERVAL, remaining))
+            observation = backend.observe()
+        }
+        return observation
+    }
+
     private suspend fun advanceFade(
         record: VolumeRecord,
         next: Int,
@@ -85,7 +97,8 @@ internal class VolumeFader(
         onRecord: suspend (VolumeRecord?) -> Unit,
     ): FadeOutcome {
         val before = backend.observe()
-        if (!matches(record, before) || before.interruption != Interruption.NONE || !before.playing) {
+        // Silence is no reason to stop: it is usually the gap before the next song, which must not start loud.
+        if (!matches(record, before) || before.interruption != Interruption.NONE) {
             val invalidated = record.copy(restoreAllowed = matches(record, before))
             onRecord(invalidated)
             diagnostics.record("fade_aborted_observation_changed")
@@ -162,9 +175,9 @@ internal class VolumeFader(
         duration: Long,
     ): Blocker? = when {
         !token.isValid() -> Blocker.SUPERSEDED
-        duration <= 0 -> Blocker.NO_TIME_LEFT
         observation.interruption != Interruption.NONE -> Blocker.CALL_OR_ALARM
         !observation.localPlaying -> Blocker.NOTHING_PLAYING
+        duration <= 0 -> Blocker.NO_TIME_LEFT
         observation.remotePlaying -> Blocker.REMOTE_PLAYING
         !backend.canControlAudio(run) -> Blocker.NO_AUDIO_CONTROL
         else -> observation.volume.blocker()

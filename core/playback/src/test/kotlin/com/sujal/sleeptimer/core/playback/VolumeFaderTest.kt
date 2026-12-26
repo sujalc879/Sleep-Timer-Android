@@ -34,6 +34,44 @@ class VolumeFaderTest {
     }
 
     @Test
+    fun aFadeThatWouldStartBetweenTwoSongsStartsWithTheNextOne() = runTest {
+        val fixture = PlaybackFixture(testScheduler)
+        fixture.playsExceptBetween(0, FADE_DURATION / 3)
+
+        val outcome = fixture.coordinator.fade(
+            fixture.run(FADE_DURATION),
+            AppSettings(fadeMillis = FADE_DURATION),
+            fixture.token,
+        ) {}
+
+        assertThat(outcome.status).isEqualTo(FadeStatus.COMPLETED)
+        assertThat(fixture.backend.writes.all { it.playing }).isTrue()
+        assertThat(fixture.backend.volumeIndex).isEqualTo(PlaybackFixture.MINIMUM_VOLUME)
+        assertThat(fixture.clock.elapsedRealtime()).isEqualTo(PlaybackFixture.BASE_ELAPSED + FADE_DURATION)
+    }
+
+    @Test
+    fun aGapBetweenTwoSongsDoesNotEndTheFade() = runTest {
+        val fixture = PlaybackFixture(testScheduler)
+        fixture.playsExceptBetween(FADE_DURATION / 4, FADE_DURATION / 2)
+
+        val outcome = fixture.coordinator.fade(
+            fixture.run(FADE_DURATION),
+            AppSettings(fadeMillis = FADE_DURATION),
+            fixture.token,
+        ) {}
+
+        assertThat(outcome.status).isEqualTo(FadeStatus.COMPLETED)
+        assertThat(fixture.backend.volumeIndex).isEqualTo(PlaybackFixture.MINIMUM_VOLUME)
+        assertThat(outcome.record?.restoreAllowed).isTrue()
+    }
+
+    private fun PlaybackFixture.playsExceptBetween(from: Long, until: Long) {
+        val start = clock.elapsedRealtime()
+        backend.observeHook = { it.playing = clock.elapsedRealtime() - start !in from until until }
+    }
+
+    @Test
     fun staleEffectCannotWriteEvenIfInvalidatedAfterPersistence() = runTest {
         val fixture = PlaybackFixture(testScheduler)
         fixture.coordinator.fade(fixture.run(FADE_DURATION), AppSettings(), fixture.token) { record ->
