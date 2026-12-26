@@ -57,6 +57,7 @@ If a change alters a screen on purpose, record new reference images, look at eac
 | `feature:home`, `feature:settings` | The two screens |
 | `surface:notification`, `surface:tile`, `surface:widget` | Everything outside the app |
 | `tools:testplayer` | A small player that behaves well, ignores focus or resumes by itself |
+| `devicetest` | Tests that stop a real player on a phone or emulator |
 | `baselineprofile`, `benchmark` | Startup profile and performance tests on a phone |
 
 [docs/PLAN.md](docs/PLAN.md) describes how they work together, and [docs/DECISIONS.md](docs/DECISIONS.md) records why.
@@ -71,9 +72,17 @@ If a change alters a screen on purpose, record new reference images, look at eac
 - Put every text in resources, with plurals. Use Material color roles instead of fixed colors.
 - Check that an Android API exists on API 26, or guard it.
 
-### Test on a phone
+### Test on a phone or emulator
 
-`tools:testplayer` plays a silent tone, so you can test without touching your own music. [docs/MANUAL_TEST_PLAN.md](docs/MANUAL_TEST_PLAN.md) lists every case with the exact steps. Please only report what you actually observed.
+Changes to the timer, playback or alarms need the device tests. Connect a phone or start an emulator that is set to English and has no screen lock, stop any music, and run:
+
+```sh
+./gradlew :devicetest:connectedBenchmarkReleaseAndroidTest
+```
+
+It installs the optimized app under its own name, *Sleep timer benchmark*, and a small test player that plays a very quiet tone. An installed Sleep timer and its settings stay untouched. In about ten minutes it checks the fade, difficult players, a timer with the screen off, the death of the process, and the nightly start. Slow emulators need more patience: add `-Pandroid.testInstrumentationRunnerArguments.allowedLatenessMillis=20000`.
+
+Real players, Bluetooth, calls and alarms need a person. [docs/MANUAL_TEST_PLAN.md](docs/MANUAL_TEST_PLAN.md) has the exact steps. Please only report what you actually observed.
 
 ## License
 

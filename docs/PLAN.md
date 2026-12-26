@@ -24,6 +24,7 @@ Use a single application process and a single Hilt-scoped `TimerEngine`. Android
 | `:surface:tile` | Tile lifecycle, listening updates and validated user commands |
 | `:surface:widget` | Glance widgets, RemoteViews countdown interop, previews and pinning |
 | `:tools:testplayer` | Separate debug/test application with cooperative, focus-ignoring and auto-resuming playback modes |
+| `:devicetest` | Device tests: the optimized app stops the test player, with the screen off, after a killed process and from the nightly alarm |
 | `:baselineprofile`, `:benchmark` | Profile generation and release-like startup/frame measurements |
 
 Dependency direction is toward `:core:model`. Timer orchestration consumes ports; platform/data implementations do not depend on feature or surface modules. The app supplies Hilt bindings. The notification module can implement a foreground-notification contract declared in `:core:timer`, avoiding a timer-to-notification-module cycle. Feature modules use engine/repository contracts and design-system components. Glance uses shared color policy through Glance-compatible adapters rather than reusing Compose-only controls.

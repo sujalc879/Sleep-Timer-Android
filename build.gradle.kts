@@ -15,10 +15,11 @@ plugins {
 val checkedModules = listOf(
     ":app", ":core:model", ":core:timer", ":core:data", ":core:playback", ":core:system",
     ":core:designsystem", ":feature:home", ":feature:settings", ":surface:notification",
-    ":surface:tile", ":surface:widget", ":tools:testplayer", ":baselineprofile", ":benchmark",
+    ":surface:tile", ":surface:widget", ":tools:testplayer", ":baselineprofile", ":benchmark", ":devicetest",
 )
 
-val applicationAndLibraryModules = checkedModules - setOf(":core:model", ":baselineprofile", ":benchmark")
+val applicationAndLibraryModules =
+    checkedModules - setOf(":core:model", ":baselineprofile", ":benchmark", ":devicetest")
 
 tasks.register("assembleDebug") {
     group = "build"
@@ -27,6 +28,7 @@ tasks.register("assembleDebug") {
         ":core:model:assemble",
         ":baselineprofile:assembleNonMinifiedRelease",
         ":benchmark:assembleBenchmarkRelease",
+        ":devicetest:assembleBenchmarkRelease",
     )
 }
 

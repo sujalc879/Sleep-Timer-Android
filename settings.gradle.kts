@@ -34,4 +34,5 @@ include(
     ":tools:testplayer",
     ":baselineprofile",
     ":benchmark",
+    ":devicetest",
 )

@@ -14,7 +14,15 @@ Facts about Google Play were checked in December 2026. Play Console changes ofte
 
 ## 2. Test on your phone
 
-Install the app, then do the short list. The [manual test plan](MANUAL_TEST_PLAN.md) has the exact steps and more cases.
+First let the phone test itself. Turn the screen lock off for these ten minutes, connect the phone with USB, and run:
+
+```sh
+./gradlew :devicetest:connectedBenchmarkReleaseAndroidTest
+```
+
+- [ ] All tests passed. They use a separate copy of the app and a test player, so your settings stay as they are.
+
+Then install the app and do the short list, which needs a person. The [manual test plan](MANUAL_TEST_PLAN.md) has the exact steps and more cases.
 
 - [ ] Play music, start a **2-minute** timer, turn the screen off. It fades out and stops on time, and the volume comes back afterwards.
 - [ ] The same with Bluetooth headphones.

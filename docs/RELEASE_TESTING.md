@@ -56,6 +56,14 @@ adb shell am start -W -n com.sujal.sleeptimer.debug/com.sujal.sleeptimer.MainAct
 
 Require status `device`; `unauthorized` needs the phone's prompt. An empty list needs cable/port/debugging correction. The phone reconnected for the November 13 profile/performance work. Start music and use Home → 10 s test, then the two-minute screen-off/Doze procedure in the manual plan. A successful installation alone is not a playback pass.
 
+## Stop tests on a phone
+
+The `devicetest` module runs the optimized app against the test player: an ordinary player, one that ignores audio focus, a muted one, one that resumes by itself with the screen off, the death of the app's process, a stop during the fade, and a nightly start while the app is closed. See [CONTRIBUTING](../CONTRIBUTING.md#test-on-a-phone-or-emulator) for the preparation.
+
+```sh
+./gradlew :devicetest:connectedBenchmarkReleaseAndroidTest
+```
+
 ## Baseline profile collection
 
 Use an unlocked **API 33+** physical phone (the owner's Android 15 phone qualifies), English UI, normal font/display scale, no battery saver, stable temperature, and system animations enabled. Keep it on a test surface; the running screen may dim. Do not measure an actively charging/hot/throttled device as a final performance result. Record battery/power/refresh-rate/thermal state and installed firmware.
