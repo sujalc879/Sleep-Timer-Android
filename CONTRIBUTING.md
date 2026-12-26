@@ -22,7 +22,7 @@ The app is in English today. To add a language, copy the English `strings.xml` f
 - `surface/tile/src/main/res/values/`
 - `surface/widget/src/main/res/values/`
 
-Keep placeholders such as `%1$s`, and add every plural form your language needs. Android's language settings pick up the new language by themselves.
+Translate every text, because the release check reports missing ones. Keep placeholders such as `%1$s`, and add every plural form your language needs. Android's language settings pick up the new language by themselves.
 
 ## Change the code
 
