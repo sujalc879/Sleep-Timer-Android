@@ -596,7 +596,7 @@ class TimerEngineSchedulingTest {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-private fun TestScope.fixture(
+internal fun TestScope.fixture(
     saved: TimerSnapshot = TimerSnapshot(),
     initialElapsed: Long = 0,
     boot: Int = 7,
@@ -632,7 +632,7 @@ private fun TestScope.fixture(
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("LongParameterList") // Named fixture ports make state/side-effect assertions explicit.
-private class Fixture(
+internal class Fixture(
     val scope: TestScope,
     val engine: TimerEngine,
     val clock: FakeClock,
@@ -655,7 +655,7 @@ private class Fixture(
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-private class FakeClock(private val scheduler: TestCoroutineScheduler, private val boot: Int, var offset: Long) :
+internal class FakeClock(private val scheduler: TestCoroutineScheduler, private val boot: Int, var offset: Long) :
     Clock {
     var wallOffset = 0L
     override fun elapsedRealtime(): Long = scheduler.currentTime + offset
@@ -663,7 +663,7 @@ private class FakeClock(private val scheduler: TestCoroutineScheduler, private v
     override fun bootCount(): Int = boot
 }
 
-private class MemorySnapshots(var value: TimerSnapshot, private val failLoad: Boolean) : SnapshotStore {
+internal class MemorySnapshots(var value: TimerSnapshot, private val failLoad: Boolean) : SnapshotStore {
     var failSave = false
     override suspend fun load(): TimerSnapshot {
         if (failLoad) throw IOException("Unreadable snapshot")
@@ -675,7 +675,7 @@ private class MemorySnapshots(var value: TimerSnapshot, private val failLoad: Bo
     }
 }
 
-private class MemorySettings(initial: AppSettings = AppSettings(), private val failUpdate: Boolean = false) :
+internal class MemorySettings(initial: AppSettings = AppSettings(), private val failUpdate: Boolean = false) :
     SettingsStore {
     override val data = MutableStateFlow(initial)
     override suspend fun update(transform: (AppSettings) -> AppSettings): AppSettings {
@@ -685,7 +685,7 @@ private class MemorySettings(initial: AppSettings = AppSettings(), private val f
     }
 }
 
-private class FakeAlarms(private val exact: Boolean) : AlarmScheduler {
+internal class FakeAlarms(private val exact: Boolean) : AlarmScheduler {
     val plans = mutableListOf<AlarmPlan>()
     val cancelled = mutableListOf<Pair<String, Long>>()
     override fun canScheduleExactAlarms(): Boolean = exact
@@ -698,7 +698,7 @@ private class FakeAlarms(private val exact: Boolean) : AlarmScheduler {
     }
 }
 
-private class FakeWakes : WakeLocks {
+internal class FakeWakes : WakeLocks {
     var active = 0
     val timeouts = mutableListOf<Long>()
     override fun acquire(reason: String, timeoutMillis: Long): WakeLease {
@@ -714,7 +714,7 @@ private class FakeWakes : WakeLocks {
     }
 }
 
-private class FakeFeedback(private val interactive: Boolean) : TimerFeedback {
+internal class FakeFeedback(private val interactive: Boolean) : TimerFeedback {
     val warnings = mutableListOf<WarningMode>()
     override fun warning(mode: WarningMode) {
         warnings.add(mode)
@@ -722,7 +722,7 @@ private class FakeFeedback(private val interactive: Boolean) : TimerFeedback {
     override fun isInteractive(): Boolean = interactive
 }
 
-private class FakePlayback(private val clock: Clock, private val store: MemorySnapshots) : PlaybackController {
+internal class FakePlayback(private val clock: Clock, private val store: MemorySnapshots) : PlaybackController {
     var interruption = Interruption.NONE
     var playing = true
     var resumesImmediately = false

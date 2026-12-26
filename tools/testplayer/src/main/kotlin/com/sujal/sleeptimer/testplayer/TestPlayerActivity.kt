@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 
 class TestPlayerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -76,8 +75,8 @@ class TestPlayerActivity : ComponentActivity() {
     }
 
     private fun play(mode: PlayerMode, silent: Boolean) {
-        ContextCompat.startForegroundService(
-            this,
+        // This activity is visible, so a plain start avoids the deadline that slow emulators miss.
+        startService(
             Intent(this, TestPlayerService::class.java)
                 .setAction(TestPlayerService.ACTION_PLAY).putExtra("mode", mode.name).putExtra("silent", silent),
         )
