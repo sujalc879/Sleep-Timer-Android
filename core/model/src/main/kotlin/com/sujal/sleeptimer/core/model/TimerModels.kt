@@ -181,3 +181,7 @@ private val WEEK_DAYS = (1..DAYS_PER_WEEK).toSet()
 
 @Suppress("MagicNumber") // Product's discrete minute choices, expressed directly as a set.
 private val EXTENSION_OPTIONS = setOf(5L, 10L, 15L, 20L, 30L).map { it * TimerLimits.MINUTE }.toSet()
+
+/** Time until "N min left" has to change, or null in the last minute, when it already says less than a minute. */
+fun millisUntilNextMinute(remainingMillis: Long): Long? =
+    if (remainingMillis >= TimerLimits.MINUTE) remainingMillis % TimerLimits.MINUTE + 1 else null
