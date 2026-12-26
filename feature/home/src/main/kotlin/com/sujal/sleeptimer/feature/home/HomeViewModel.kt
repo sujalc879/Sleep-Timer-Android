@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -169,7 +170,9 @@ class HomeViewModel @Inject constructor(
         val access = readPermissions(context)
         permissions.value = access
         viewModelScope.launch {
-            if (engine.state.value.exactAlarmsAllowed != access.exact) {
+            // On a cold start the saved timer is still loading. Without waiting, its service would stay stopped.
+            val runtime = engine.state.first { it.initialized }
+            if (runtime.exactAlarmsAllowed != access.exact) {
                 engine.send(
                     TimerCommand.Reconcile(
                         "exact-access-changed",
@@ -177,9 +180,7 @@ class HomeViewModel @Inject constructor(
                     ),
                 )
             }
-            if (engine.state.value.snapshot.run != null &&
-                !capabilities.foregroundServiceActive
-            ) {
+            if (engine.state.value.snapshot.run != null && !capabilities.foregroundServiceActive) {
                 gateway.ensureForeground()
             }
             try {
