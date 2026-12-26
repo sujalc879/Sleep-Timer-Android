@@ -25,8 +25,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -34,7 +36,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Connected buttons of equal width. The label size follows [height], as in the Material button sizes. */
+/**
+ * Connected buttons of equal width. The label size follows [height], as in the Material button sizes. TalkBack reads
+ * them as radio buttons, or as checkboxes when [several] can be on.
+ */
 @Composable
 fun SleepTimerConnectedChoices(
     choices: List<TimerChoice>,
@@ -44,13 +49,15 @@ fun SleepTimerConnectedChoices(
     modifier: Modifier = Modifier,
     spacing: Dp = ButtonGroupDefaults.ConnectedSpaceBetween,
     height: Dp = 56.dp,
+    several: Boolean = false,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val style = ButtonDefaults.textStyleFor(height)
         val room = (maxWidth - spacing * (choices.size - 1)) / choices.size - CHOICE_PADDING * 2
         val fits = choices.all { fitsOneLine(it.label, style, room) }
         val shown = if (fits) choices else choices.map { it.copy(label = it.shortLabel) }
-        ConnectedChoices(shown, selected, onSelect, moreDescription, spacing, height, style)
+        val role = if (several) Role.Checkbox else Role.RadioButton
+        ConnectedChoices(shown, selected, onSelect, moreDescription, spacing, height, style, role)
     }
 }
 
@@ -69,6 +76,7 @@ private fun ConnectedChoices(
     spacing: Dp,
     height: Dp,
     textStyle: TextStyle,
+    role: Role,
 ) {
     ButtonGroup(
         modifier = Modifier.fillMaxWidth(),
@@ -92,7 +100,10 @@ private fun ConnectedChoices(
                         checked = choice.value in selected,
                         onCheckedChange = { onSelect(choice.value) },
                         modifier = Modifier.weight(1f).animateWidth(interactions).heightIn(min = height)
-                            .semantics { contentDescription = choice.description },
+                            .semantics {
+                                contentDescription = choice.description
+                                this.role = role
+                            },
                         shapes = shapes,
                         interactionSource = interactions,
                         contentPadding = PaddingValues(horizontal = CHOICE_PADDING, vertical = 8.dp),

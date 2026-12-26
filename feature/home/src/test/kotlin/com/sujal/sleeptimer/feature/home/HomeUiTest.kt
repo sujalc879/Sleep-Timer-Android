@@ -17,14 +17,17 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsMatcher.Companion.keyIsDefined
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -50,6 +53,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, qualifiers = "w390dp-h844dp-mdpi")
@@ -182,6 +186,19 @@ class HomeUiTest {
         rule.onNodeWithText("30:00", useUnmergedTree = true).assertExists()
     }
 
+    @Test
+    @Config(qualifiers = "w320dp-h568dp-mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // Measures real text widths.
+    fun narrowPresetsShowTheNumberAloneButAreReadInFull() {
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, fontScale = 2f)) {
+                SleepTimerTheme(dynamicColor = false) { HomeScreen(homeFixture(), homeActions(), {}) }
+            }
+        }
+        rule.onNodeWithContentDescription("15 min").assertTextEquals("15")
+        rule.onNodeWithContentDescription("60 min").assertTextEquals("60")
+    }
+
     @Test fun aQuickStartStopStartKeepsTheIdleExitAndReplacesTheOldRun() {
         rule.mainClock.autoAdvance = false
         val live = mutableStateOf(homeFixture())
@@ -244,6 +261,7 @@ class HomeUiTest {
             }
         }
         rule.onNodeWithText("45 min").performClick().assertIsOn()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
         val dial = rule.onNodeWithContentDescription("Timer duration")
         dial.performSemanticsAction(SemanticsActions.SetProgress) { assertThat(it(30f)).isTrue() }
         dial.performSemanticsAction(SemanticsActions.RequestFocus)

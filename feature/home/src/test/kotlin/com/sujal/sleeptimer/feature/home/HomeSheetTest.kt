@@ -8,7 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
@@ -53,9 +55,9 @@ class HomeSheetTest {
 
     @Test fun nightlyRestoresTheUnsavedScheduleSwitch() {
         showSheet { dismiss -> NightlySheet(homeFixture(), dismiss, {}, {}) }
-        rule.onNodeWithContentDescription("Start automatically").performClick()
+        rule.onNodeWithText("Start automatically").performClick()
         restoreAndCancelBack()
-        rule.onNodeWithContentDescription("Start automatically").assertIsOn()
+        rule.onNodeWithText("Start automatically").assertIsOn()
         commitBack()
     }
 
@@ -81,7 +83,8 @@ class HomeSheetTest {
         val width = rule.activity.resources.configuration.screenWidthDp
         val days = DayOfWeek.entries.map { day ->
             rule.onNodeWithContentDescription(day.getDisplayName(TextStyle.FULL, Locale.US)).performScrollTo()
-                .assertIsDisplayed().fetchSemanticsNode()
+                .assertIsDisplayed().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
+                .fetchSemanticsNode()
         }
         days.forEach { day ->
             // The button group rounds its widths, which can add one pixel.
