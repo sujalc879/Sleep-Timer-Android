@@ -28,6 +28,16 @@ These runs used the debug app and the silent test player on an Android 8.0 emula
 | F01 | Screen-off option with the administrator active, screen kept on | The screen stayed on until playback had stopped and the volume was back, then the phone locked |
 | R07 | **Optimized release build:** 10 s test, Settings, both widgets, starting from a widget, the tile | All work. This run found widgets that stayed empty in the release build only (D097); fixed and repeated |
 
+The same on an **Android 15** emulator with the optimized release build (an image without a visible screen; the app was driven through its accessibility tree):
+
+| Case | What happened | Result |
+|---|---|---|
+| H, C02 | First start with Android 15's default permissions | Home shows "1 thing to fix", because exact alarms are not allowed by default |
+| R07, D | 10 s test with the silent test player | First run: the fade and audio focus were skipped, because Android 14+ hides muted players (D098). After the fix: volume 5 → 3 during the fade, stopped by audio focus, back to 5 |
+| C02, L | 1-minute timer typed in the Custom sheet, exact alarms not allowed, screen off | The player stopped, the volume was back at 5, the service had ended |
+
+Forced deep sleep could not be tested: that image has it turned off. The debug build is too slow to start there.
+
 Use one result row per case/player/route/configuration:
 
 | Date / commit | Case / configuration | Expected / observed | Result | Diagnostics / notes |
