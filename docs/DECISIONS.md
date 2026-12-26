@@ -18,7 +18,7 @@ Recorded 2026-11-03 (Asia/Kolkata). “Accepted” describes the planned design,
 
 ## D002 — Reuse the installed SDK and JDK
 
-**Verified environment.** SDK: `/Users/sujalsunilchaudhary/Library/Android/sdk`. Homebrew JDK: `/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home`, version 17.0.20.1. The default macOS Java shim and `java_home -V` did not find a registered runtime, but direct `java`/`javac` execution succeeds. A global Java registration, shell-profile edit or replacement JDK is unnecessary.
+**Verified environment.** SDK: `$HOME/Library/Android/sdk`. Homebrew JDK: `/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home`, version 17.0.20.1. The default macOS Java shim and `java_home -V` did not find a registered runtime, but direct `java`/`javac` execution succeeds. A global Java registration, shell-profile edit or replacement JDK is unnecessary.
 
 The owner approved installing API 37. The actual repository package is **`platforms/android-37.0`**, revision 2; `platforms/android-37` was rejected. Installation completed, and metadata identifies a release Android 17 SDK with preview SDK 0. Use ignored `local.properties` for the SDK and a shell-local `JAVA_HOME` for builds. No Android Studio, emulator, system image, CLI update or other SDK package was installed.
 

@@ -1,6 +1,6 @@
 # Plans of finished tasks
 
-Dated task plans and environment notes from November and December 2026, moved here unchanged from [PLAN.md](../PLAN.md) on December 26. They describe the state at that time.
+Dated task plans and environment notes from November and December 2026, moved here from [PLAN.md](../PLAN.md) on December 26 with only the home folder shortened to `$HOME`. They describe the state at that time.
 
 ## Scope and current gate
 
@@ -14,13 +14,13 @@ The authority is [AGENTS.md](../../AGENTS.md), with all four PNGs in [design](..
 | Component | Confirmed state |
 |---|---|
 | Host | macOS, Apple Silicon / arm64 |
-| Android SDK | `/Users/sujal/Library/Android/sdk` |
+| Android SDK | `$HOME/Library/Android/sdk` |
 | Installed platforms | 35 revision 2 and **37.0 revision 2** |
 | Installed Build Tools | 36.0.0, the AGP 9.5.3 default |
 | Platform Tools | 37.0.3, adb outside the default PATH |
 | Command-line Tools | 24.0, sdkmanager delegates to Android CLI |
 | JDK | Temurin 21.0.13.1 arm64, Java and Kotlin target 17 |
-| JDK home | `/Users/sujal/Library/Java/JavaVirtualMachines/ds-temurin-21.jdk/Contents/Home` |
+| JDK home | `$HOME/Library/Java/JavaVirtualMachines/ds-temurin-21.jdk/Contents/Home` |
 | Emulator / existing image | Android 35 default arm64-v8a. Existing AVD reserved for another project. |
 | Gradle | 9.9.4 wrapper, SDK downloads disabled, no global configuration changes |
 

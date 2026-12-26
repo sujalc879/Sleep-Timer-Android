@@ -1,6 +1,6 @@
 # Progress archive
 
-The complete progress log up to December 24, 2026, moved here unchanged on December 26. It records what was true at each date, so versions, results and open points in it can be outdated. The current state is in [PROGRESS.md](../PROGRESS.md).
+The complete progress log up to December 24, 2026, moved here on December 26 with only the home folder shortened to `$HOME`. It records what was true at each date, so versions, results and open points in it can be outdated. The current state is in [PROGRESS.md](../PROGRESS.md).
 
 ---
 
@@ -262,7 +262,7 @@ Debug APKs: `app/build/outputs/apk/debug/app-debug.apk` (`com.sujal.sleeptimer.d
 
 ## Environment and repository
 
-The checkout is `/Users/sujal/coding/project/Sleep-Timer-Android`. Ignored `local.properties` points to `/Users/sujal/Library/Android/sdk`. The account has Temurin 21.0.13.1 arm64, SDK platforms 35 and 37.0, Build Tools 36.0.0, Command-line Tools 24.0, Platform Tools 37.0.3 and an Android 35 default arm64-v8a image. See [PLAN](../PLAN.md) for the SDK inventory. No global shell configuration changed.
+The checkout is `$HOME/coding/project/Sleep-Timer-Android`. Ignored `local.properties` points to `$HOME/Library/Android/sdk`. The account has Temurin 21.0.13.1 arm64, SDK platforms 35 and 37.0, Build Tools 36.0.0, Command-line Tools 24.0, Platform Tools 37.0.3 and an Android 35 default arm64-v8a image. See [PLAN](../PLAN.md) for the SDK inventory. No global shell configuration changed.
 
 The historical ignored November `build/reports/release/…` evidence folders exist only on the old account. They did not come with this clone. No historical traces, APKs, test XML or logs were recreated. The November 19–20 work is committed in `71d5ec5` and `445b5eb`.
 
@@ -282,7 +282,7 @@ Foundation checkpoints: `95d885e` planning, `9f62c60` implementation, `a50403a` 
 Connect and authorize one unlocked phone. Wait for any timer to finish. Preserve an existing installation if its signing key differs.
 
 ```sh
-cd /Users/sujal/coding/project/Sleep-Timer-Android
+cd $HOME/coding/project/Sleep-Timer-Android
 export JAVA_HOME="$(/usr/libexec/java_home -F -v 21)"
 export PATH="$JAVA_HOME/bin:$HOME/Library/Android/sdk/platform-tools:$PATH"
 adb devices -l

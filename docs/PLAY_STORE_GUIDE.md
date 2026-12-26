@@ -29,10 +29,16 @@ Do not publish while one of these fails. *Settings → Share diagnostics* helps 
 
 ## 3. Create your upload key
 
-Do this once, outside the project folder:
+Do this once. The commands in steps 3 and 4 are for the macOS terminal (zsh). Choose the project's Java first:
 
 ```sh
-keytool -genkeypair -v -keystore "$HOME/sleep-timer-upload.jks" -alias upload -keyalg RSA -keysize 4096 -validity 10000
+export JAVA_HOME="$(/usr/libexec/java_home -F -v 21)"
+```
+
+Then create the key, outside the project folder:
+
+```sh
+"$JAVA_HOME/bin/keytool" -genkeypair -v -keystore "$HOME/sleep-timer-upload.jks" -alias upload -keyalg RSA -keysize 4096 -validity 10000
 ```
 
 Keep the file and its password in two safe places, for example a password manager and an offline backup. Never add them to Git, and never paste the password into a chat. With Play App Signing, Google can reset a lost upload key, but that takes days.
@@ -41,7 +47,7 @@ Keep the file and its password in two safe places, for example a password manage
 
 The version is in `gradle.properties`. Every upload needs a higher `sleepTimer.versionCode`.
 
-In the macOS terminal (zsh). The password stays out of your shell history:
+Run this from the project folder, in the same terminal. The password stays out of your shell history:
 
 ```sh
 export SLEEP_TIMER_STORE_FILE="$HOME/sleep-timer-upload.jks"
