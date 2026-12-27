@@ -34,8 +34,24 @@ jobs:
           yes | "$sdkmanager" --licenses > /dev/null || true
           "$sdkmanager" "platforms;android-37.1" "build-tools;36.0.0"
 
+      # The tests need the Android framework of every tested API level, more than 1 GB in total.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-
+
+      # Maven Central limits downloads from the addresses that GitHub's machines share (HTTP 429). Gradle therefore
+      # tries eight times and waits longer each time, and Robolectric uses Google's mirror of Maven Central.
       - name: Verify
-        run: ./gradlew verifyRelease --continue --console=plain
+        env:
+          JAVA_TOOL_OPTIONS: >-
+            -Drobolectric.dependency.repo.id=google-mirror
+            -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
+        run: >-
+          ./gradlew verifyRelease --continue --console=plain
+          -Dorg.gradle.internal.repository.max.tentatives=8
+          -Dorg.gradle.internal.repository.initial.backoff=2000
 
       - name: Upload reports
         if: failure()
