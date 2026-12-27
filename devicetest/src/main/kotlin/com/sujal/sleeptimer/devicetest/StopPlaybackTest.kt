@@ -26,6 +26,9 @@ class StopPlaybackTest {
     private val allowedLateness =
         InstrumentationRegistry.getArguments().getString("allowedLatenessMillis")?.toLong() ?: LATENESS
 
+    /** The schedule must be filled in before it is due, which takes minutes on a slow emulator. */
+    private val nightlyDelay = NIGHTLY_DELAY + allowedLateness / LATENESS_PER_EXTRA_MINUTE
+
     @Before fun prepare() {
         phone.wake()
         phone.setMusicVolume(VOLUME)
@@ -113,7 +116,7 @@ class StopPlaybackTest {
     @Test fun theNightlyTimerStartsWhileTheAppIsClosedAndStopsThePlayer() {
         phone.useTwentyFourHourClock()
         app.open()
-        app.scheduleOneNightlyMinuteAt(LocalTime.now().plusMinutes(NIGHTLY_DELAY))
+        app.scheduleOneNightlyMinuteAt(LocalTime.now().plusMinutes(nightlyDelay))
         player.play(TestPlayer.FOLLOWS_FOCUS)
         device.pressHome()
         app.kill()
@@ -121,7 +124,7 @@ class StopPlaybackTest {
         assertThat(app.timerRunning).isFalse()
 
         val before = SystemClock.elapsedRealtime()
-        waitUntil("the nightly start", NIGHTLY_DELAY * MINUTE + allowedLateness) { app.timerRunning }
+        waitUntil("the nightly start", nightlyDelay * MINUTE + allowedLateness) { app.timerRunning }
         assertStoppedOnTime(before..SystemClock.elapsedRealtime())
         waitUntil("the volume to come back") { phone.musicVolume == VOLUME }
     }
@@ -137,8 +140,7 @@ class StopPlaybackTest {
         const val MINUTE = 60_000L
         const val LATENESS = 2_000L
         const val WATCHDOG = 30_000L
-
-        /** Enough to fill in the sheet on a slow emulator. */
-        const val NIGHTLY_DELAY = 3L
+        const val NIGHTLY_DELAY = 2L
+        const val LATENESS_PER_EXTRA_MINUTE = 5_000L
     }
 }
