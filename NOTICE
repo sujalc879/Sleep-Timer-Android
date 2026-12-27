@@ -1,7 +1,15 @@
-Material Symbols Rounded assets are from Google's Material Design Icons project,
-licensed under Apache License 2.0. See licenses/material-symbols-Apache-2.0.txt.
+Sleep timer for Android
+Copyright 2026 The Sleep timer authors
 
-Imported symbols: tune, arrow_back, and bedtime (filled). View-theme tint was
-adapted to semantic app colors; the launcher foreground preserves the bedtime
-path and scales it into the adaptive icon safe area. Source links and palette
-generation provenance are recorded in core/designsystem/README.md.
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+Material Symbols Rounded assets are from Google's Material Design Icons project,
+licensed under the Apache License, Version 2.0. See
+licenses/material-symbols-Apache-2.0.txt. The app icon, tile icon and
+notification icon use the symbol "dark_mode", scaled and centered. The other
+symbols are listed with their sources in core/designsystem/README.md. View-theme
+tint was replaced by the app's semantic colors.
+
+The notices of the libraries that ship inside the app are in
+feature/settings/src/main/res/raw/open_source_licenses.txt and are shown in the
+app under Settings > Open-source licenses.

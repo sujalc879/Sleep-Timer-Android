@@ -9,6 +9,7 @@ import com.sujal.sleeptimer.core.model.Clock
 import com.sujal.sleeptimer.core.model.Diagnostics
 import com.sujal.sleeptimer.core.model.EffectToken
 import com.sujal.sleeptimer.core.model.FadeOutcome
+import com.sujal.sleeptimer.core.model.FadeStatus
 import com.sujal.sleeptimer.core.model.Interruption
 import com.sujal.sleeptimer.core.model.OutputRoute
 import com.sujal.sleeptimer.core.model.PlaybackController
@@ -187,7 +188,33 @@ class TimerEngineCommandTest {
         assertThat(f.snapshot.phase).isEqualTo(TimerPhase.FINISHED)
         assertThat(f.playback.stopTimes).containsExactly(TEST_SECONDS)
         assertThat(f.playback.fadeStartedAt).containsExactly(TEST_FADE_START)
+        assertThat(f.snapshot.lastTestResult?.fade).isEqualTo(FadeStatus.COMPLETED)
         assertThat(f.wakes.active).isEqualTo(0)
+        f.engine.close()
+    }
+
+    @Test
+    fun aRejectedFadeIsReportedAndNeverDelaysTheStop() = runTest {
+        val f = fixture()
+        f.playback.fadeFailure = SecurityException("volume rejected")
+        f.send(TimerCommand.StartTest(true, "rejected"))
+        advanceTimeBy(TEST_SECONDS)
+        runCurrent()
+        assertThat(f.playback.stopTimes).containsExactly(TEST_SECONDS)
+        assertThat(f.snapshot.lastResult?.status).isEqualTo(StopStatus.STOPPED)
+        assertThat(f.snapshot.lastResult?.fade).isEqualTo(FadeStatus.UNAVAILABLE)
+        f.engine.close()
+    }
+
+    @Test
+    fun noFadeIsReportedWhenItIsTurnedOff() = runTest {
+        val f = fixture(preferences = AppSettings(fadeMillis = 0))
+        f.send(TimerCommand.StartTest(true, "no-fade"))
+        advanceTimeBy(TEST_SECONDS)
+        runCurrent()
+        assertThat(f.playback.fadeStartedAt).isEmpty()
+        assertThat(f.snapshot.lastResult?.status).isEqualTo(StopStatus.STOPPED)
+        assertThat(f.snapshot.lastResult?.fade).isNull()
         f.engine.close()
     }
 
@@ -429,6 +456,18 @@ class TimerEngineRecoveryTest {
 @OptIn(ExperimentalCoroutinesApi::class)
 class TimerEngineSchedulingTest {
     @Test
+    fun playbackIsObservedAMinuteBeforeTheEndEvenWithoutFadeOrWarning() = runTest {
+        val f = fixture(preferences = AppSettings(fadeMillis = 0, warning = WarningMode.OFF))
+        f.start(10 * TimerLimits.MINUTE)
+
+        advanceTimeBy(10 * TimerLimits.MINUTE)
+        runCurrent()
+
+        assertThat(f.playback.observedAt).contains(9 * TimerLimits.MINUTE)
+        assertThat(f.playback.stopTimes).containsExactly(10 * TimerLimits.MINUTE)
+    }
+
+    @Test
     fun longExactRunLetsCpuSleepUntilAlarmHandsOffToBoundedFinalWindow() = runTest {
         val f = fixture()
         f.start(duration = TimerLimits.DEFAULT_DURATION)
@@ -569,7 +608,7 @@ class TimerEngineSchedulingTest {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-private fun TestScope.fixture(
+internal fun TestScope.fixture(
     saved: TimerSnapshot = TimerSnapshot(),
     initialElapsed: Long = 0,
     boot: Int = 7,
@@ -605,7 +644,7 @@ private fun TestScope.fixture(
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("LongParameterList") // Named fixture ports make state/side-effect assertions explicit.
-private class Fixture(
+internal class Fixture(
     val scope: TestScope,
     val engine: TimerEngine,
     val clock: FakeClock,
@@ -627,7 +666,8 @@ private class Fixture(
     }
 }
 
-private class FakeClock(private val scheduler: TestCoroutineScheduler, private val boot: Int, var offset: Long) :
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class FakeClock(private val scheduler: TestCoroutineScheduler, private val boot: Int, var offset: Long) :
     Clock {
     var wallOffset = 0L
     override fun elapsedRealtime(): Long = scheduler.currentTime + offset
@@ -635,7 +675,7 @@ private class FakeClock(private val scheduler: TestCoroutineScheduler, private v
     override fun bootCount(): Int = boot
 }
 
-private class MemorySnapshots(var value: TimerSnapshot, private val failLoad: Boolean) : SnapshotStore {
+internal class MemorySnapshots(var value: TimerSnapshot, private val failLoad: Boolean) : SnapshotStore {
     var failSave = false
     override suspend fun load(): TimerSnapshot {
         if (failLoad) throw IOException("Unreadable snapshot")
@@ -647,7 +687,7 @@ private class MemorySnapshots(var value: TimerSnapshot, private val failLoad: Bo
     }
 }
 
-private class MemorySettings(initial: AppSettings = AppSettings(), private val failUpdate: Boolean = false) :
+internal class MemorySettings(initial: AppSettings = AppSettings(), private val failUpdate: Boolean = false) :
     SettingsStore {
     override val data = MutableStateFlow(initial)
     override suspend fun update(transform: (AppSettings) -> AppSettings): AppSettings {
@@ -657,7 +697,7 @@ private class MemorySettings(initial: AppSettings = AppSettings(), private val f
     }
 }
 
-private class FakeAlarms(private val exact: Boolean) : AlarmScheduler {
+internal class FakeAlarms(private val exact: Boolean) : AlarmScheduler {
     val plans = mutableListOf<AlarmPlan>()
     val cancelled = mutableListOf<Pair<String, Long>>()
     override fun canScheduleExactAlarms(): Boolean = exact
@@ -670,7 +710,7 @@ private class FakeAlarms(private val exact: Boolean) : AlarmScheduler {
     }
 }
 
-private class FakeWakes : WakeLocks {
+internal class FakeWakes : WakeLocks {
     var active = 0
     val timeouts = mutableListOf<Long>()
     override fun acquire(reason: String, timeoutMillis: Long): WakeLease {
@@ -686,7 +726,7 @@ private class FakeWakes : WakeLocks {
     }
 }
 
-private class FakeFeedback(private val interactive: Boolean) : TimerFeedback {
+internal class FakeFeedback(private val interactive: Boolean) : TimerFeedback {
     val warnings = mutableListOf<WarningMode>()
     override fun warning(mode: WarningMode) {
         warnings.add(mode)
@@ -694,17 +734,22 @@ private class FakeFeedback(private val interactive: Boolean) : TimerFeedback {
     override fun isInteractive(): Boolean = interactive
 }
 
-private class FakePlayback(private val clock: Clock, private val store: MemorySnapshots) : PlaybackController {
+internal class FakePlayback(private val clock: Clock, private val store: MemorySnapshots) : PlaybackController {
     var interruption = Interruption.NONE
     var playing = true
     var resumesImmediately = false
     var fadeBlock: CompletableDeferred<Unit>? = null
+    var fadeFailure: Exception? = null
     var stopBlock: CompletableDeferred<Unit>? = null
     val fadeStartedAt = mutableListOf<Long>()
     val stopTimes = mutableListOf<Long>()
     val recoverAllowPlaying = mutableListOf<Boolean>()
     var volumeWrites = 0
-    override suspend fun observe(): PlaybackObservation = PlaybackObservation(playing, interruption = interruption)
+    val observedAt = mutableListOf<Long>()
+    override suspend fun observe(): PlaybackObservation {
+        observedAt += clock.elapsedRealtime()
+        return PlaybackObservation(playing, interruption = interruption)
+    }
     override suspend fun fade(
         run: TimerRun,
         settings: AppSettings,
@@ -712,6 +757,7 @@ private class FakePlayback(private val clock: Clock, private val store: MemorySn
         onRecord: suspend (VolumeRecord?) -> Unit,
     ): FadeOutcome {
         if (run.fade != null) return FadeOutcome(run.fade)
+        fadeFailure?.let { throw it }
         fadeStartedAt.add(clock.elapsedRealtime())
         val record = volumeRecord().copy(expiresElapsed = run.endElapsed + TimerLimits.RESTORE_WINDOW)
         onRecord(record)

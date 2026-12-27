@@ -88,14 +88,6 @@ class TimerService : Service() {
             }
         }
         observeState()
-        serviceScope.launch {
-            while (isActive) {
-                delay(TimerLimits.MINUTE)
-                if (capabilities.foregroundServiceActive && engine.state.value.snapshot.isActive) {
-                    notifications.refresh(engine.state.value, stateChanged = false)
-                }
-            }
-        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

@@ -65,7 +65,7 @@ Next: inspect the remaining control-phase text/layout and render-buffer costs, t
 ## Phone check
 
 ```bash
-cd /Users/sujalsunilchaudhary/coding/projects/sleepTimer
+cd $HOME/coding/projects/sleepTimer
 bash ./scripts/run-phone.sh
 ```
 

@@ -6,6 +6,8 @@ import com.sujal.sleeptimer.core.model.Diagnostics
 
 /** Memory-only bounded event codes; never accepts package names or media metadata from adapters. */
 class LocalDiagnostics(
+    /** One line about the app, Android and the phone. A report is of little use without it. */
+    private val environment: String,
     private val capacity: Int = DEFAULT_CAPACITY,
     private val elapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
 ) : Diagnostics,
@@ -29,7 +31,8 @@ class LocalDiagnostics(
 
     @Synchronized
     override fun report(): String = buildString {
-        appendLine("Sleep timer diagnostics — format 1")
+        appendLine("Sleep timer diagnostics — format 2")
+        appendLine(environment)
         appendLine("Events from the current app process only.")
         appendLine("Times are milliseconds since diagnostics started.")
         appendLine()

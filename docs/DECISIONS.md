@@ -2,13 +2,24 @@
 
 Recorded 2026-11-03 (Asia/Kolkata). “Accepted” describes the planned design, not implemented or tested application behavior. Recheck library sources and current platform documentation before first use. See [PLAN.md](PLAN.md) and [PROGRESS.md](PROGRESS.md).
 
+**Replaced entries.** Older entries stay as they were written. These no longer apply:
+
+| Entry | Replaced by |
+|---|---|
+| D002, D003, D025: JDK 17 and platform 37.0 | [D071](#d071--use-temurin-21-with-java-and-kotlin-output-at-17), [D075](#d075--compile-against-android-17s-minor-sdk-371) |
+| D005, D034: Material 3 pre-release versions | [D072](#d072--let-the-stable-compose-bom-select-material-3) |
+| D034: 80 dp waves; D090: `bedtime` for Nightly | [D100](#d100--measure-the-design-instead-of-estimating-it) |
+| D012 (routing), D030: skipping the fade on ordinary phones | [D078](#d078--fade-the-output-that-the-music-volume-belongs-to) |
+| D039, D044, D048: new library versions fail the build | [D084](#d084--report-dependency-updates-without-failing-the-build) |
+| D054: version 0.1.0 | [D095](#d095--version-100-and-reports-that-say-where-they-come-from) |
+
 ## D001 — Respect the documentation-only checkpoint
 
 **Historical checkpoint, satisfied.** The owner initially narrowed Phase 0 to environment confirmation, ignored SDK configuration and planning. That checkpoint was committed as `95d885e` without implementation. The owner subsequently authorized the remaining Foundation work; D021 records that scope. Maintain PROGRESS with actual observed checks.
 
 ## D002 — Reuse the installed SDK and JDK
 
-**Verified environment.** SDK: `/Users/sujalsunilchaudhary/Library/Android/sdk`. Homebrew JDK: `/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home`, version 17.0.20.1. The default macOS Java shim and `java_home -V` did not find a registered runtime, but direct `java`/`javac` execution succeeds. A global Java registration, shell-profile edit or replacement JDK is unnecessary.
+**Verified environment.** SDK: `$HOME/Library/Android/sdk`. Homebrew JDK: `/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home`, version 17.0.20.1. The default macOS Java shim and `java_home -V` did not find a registered runtime, but direct `java`/`javac` execution succeeds. A global Java registration, shell-profile edit or replacement JDK is unnecessary.
 
 The owner approved installing API 37. The actual repository package is **`platforms/android-37.0`**, revision 2; `platforms/android-37` was rejected. Installation completed, and metadata identifies a release Android 17 SDK with preview SDK 0. Use ignored `local.properties` for the SDK and a shell-local `JAVA_HOME` for builds. No Android Studio, emulator, system image, CLI update or other SDK package was installed.
 
@@ -530,3 +541,170 @@ Google Maven lists 9.6 RC and 9.7 alpha builds above AGP 9.5.3. Stay on stable 9
 [Compose UI test 1.13.1](https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-test-junit4-android/1.13.1/ui-test-junit4-android-1.13.1-sources.jar) deprecates the old rule factory. Use the v2 factory with its standard test dispatcher. Test expansion, draft restoration and Back cancellation and commit separately. A saved-state round trip exercises the registry. To check actual process replacement and rotation, use a temporary API 35 AVD under the ignored build directory with the already installed arm64 image and the isolated benchmark app. Keep all AVD paths separate from the account's existing virtual devices. Distinguish emulator results from the physical phone gate.
 
 AGP 9.5.3 now enumerates all four app Compose Preview runfiles tasks. That check also exposed two deprecated source directory calls. Use AndroidSourceDirectorySet.directories.add in both profiling modules, as specified by the cached 9.5.3 Gradle API. Preserve the shared journey directory, build variants and profile generation settings.
+
+## D075 — Compile against Android 17's minor SDK 37.1
+
+The AAR metadata of Compose UI and Foundation 1.13.1 declares `minCompileSdk=37` and `minCompileMinorSdk=1`, so platform 37.0 cannot build this app. Convention plugins select it with `compileSdk { version = release(37) { minorApiLevel = 1 } }`. `targetSdk` stays at 37. SDK auto-download stays off, so every machine and CI must install `platforms;android-37.1` once. Earlier documents named 37.0; they are corrected.
+
+## D076 — Keep sheet drafts in the caller's saved state
+
+`ModalBottomSheet` hosts its content in a separate dialog window with its own saved-state registry. A draft declared inside that content is not restored with the screen. Custom duration therefore declares its hours and minutes next to the sheet call, as Nightly already did. `HomeSheetTest` covers the saved-state round trip for all three sheets.
+
+## D077 — Align the annotation processor's Kotlin metadata reader
+
+Dagger 2.61 depends on `kotlin-metadata-jvm` 2.3.21, which cannot read metadata written by Kotlin 2.5. Every Hilt module uses the `hilt-processors` bundle, which raises that library to the project's Kotlin version on the KSP classpath only. The dependency report confirms `2.3.21 -> 2.5.0`, and nothing changes at runtime. Remove the extra entry once a Dagger release supports Kotlin 2.5.
+
+## D078 — Fade the output that the music volume belongs to
+
+Supersedes D030 and the routing part of D012. **The fade never ran on a real phone with default settings.** It required optional notification access, and it required exactly one audio output on API 33+, while every phone reports at least an earpiece and a speaker. Home and the notification still promised a 15-second fade.
+
+The question was framed too strictly. Restoring safely does not require knowing a third-party player's private route. It requires that the index read, lowered and restored belongs to the same output. Android keeps one `STREAM_MUSIC` index per output, and `getStreamVolume`/`setStreamVolume` act on the output that media is routed to (`AudioService.getDeviceForStream`, checked in the API 26 and 33 framework sources). So:
+
+- **API 33+:** identify the output with `getAudioDevicesForAttributes(media)`, the public query of that same routing table. An unrelated output that connects does not matter.
+- **API 26–32, or an empty answer:** use the set of connected outputs. Any change counts as a different output.
+- Device ids change when an output reconnects, so a brief disconnect also counts. The identity is checked before every write, after every write and while waiting to restore, so a device callback would add no information.
+- Notification access is no longer required. `isMusicActive()` covers the local music stream, and a cast session has its own volume, so restoring the local index cannot make a remote device louder. Access still decides whether the app may claim that casting stopped.
+
+Every other guard is unchanged: user volume changes abort without a restore, calls and alarms abort, restoring needs one second of silence plus 1.5 seconds of settling, media that is still playing is never raised, and a restore expires after two minutes. `AndroidPlaybackBackendTest` runs the real backend in the default phone configuration on APIs 26, 31, 35 and 37; it fails against the previous probe.
+
+The result now records whether the fade completed, ended early, was unavailable or was not needed. Diagnostics name the exact reason, and the 10-second test shows it.
+
+## D079 — Players without audio attributes are ordinary media
+
+The probe treated `USAGE_UNKNOWN` as a possible alarm, which skipped both the fade and the audio-focus request. A `MediaPlayer` without explicit attributes reports exactly that, and simple rain or white-noise apps are built that way. Android maps `USAGE_UNKNOWN` to `STREAM_MUSIC` on every supported version (`AudioAttributes.toVolumeStreamType`), and alarms are reported with `USAGE_ALARM` even in the anonymized list. An *empty* list while music is audible still counts as unknown, because an alarm could then be sounding unseen.
+
+A player that stops just after a verification window is now credited to the last method that was tried, instead of to none.
+
+## D080 — The one-minute warning is not touch feedback
+
+The warning checked `HAPTIC_FEEDBACK_ENABLED`, so turning off *Vibrate on tap* silently disabled it and the shake confirmation. That setting covers touch feedback only. It is deprecated with the note that the system applies vibration settings itself. The vibration already carries `USAGE_ALARM`, so the user's alarm-vibration setting still applies. Dial ticks keep using `performHapticFeedback`, which follows the touch setting.
+
+## D081 — Compare widget previews across processors
+
+The widget references were rendered on an arm64 Mac and compared exactly. On x86-64 the dial previews differ by at most 1 of 255 per channel, on anti-aliased arc edges only; the preset previews are identical. Accept exactly one level, so contributors and CI on x86 can run the suite. Roborazzi's own comparisons already pass on both.
+
+## D082 — Add an About section to Settings
+
+Google Play requires a privacy policy link or text **inside** every app, including apps that collect nothing ([User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311)). The design has no place for it. Add one section after Reliability with the policy, the source code link and the license notices. The policy and notices are bundled text, so they work offline and the app still needs no internet permission. The notices are there because Apache-2.0 and BSD-3-Clause ask for them with binaries; Protocol Buffers ships inside DataStore and Glance. `PrivacyPolicyTest` keeps the in-app policy and `PRIVACY.md` identical.
+
+## D083 — Correct the Home layout against the design
+
+Compared side by side with `/design` at 390 dp. The running dial sat directly under the title, while the design centers it between the title and the bottom row. Custom and Nightly were centered in their cells instead of aligned with the presets' outer edges. Controls are now inset 24 dp as in the design, or 16 dp below 360 dp where labels need the room.
+
+The countdown had a fixed 230 dp width, so it ran over the ring on small landscape dials and at 12:00:00 with 200 % text. It is now sized from the dial, with room for the wave.
+
+The dial follows the brief's formula, min(0.75 × width, 0.42 × height, 320 dp), and never gets smaller than 200 dp. A fixed minimum content height had pushed Start below the edge on 360 × 640 dp phones. Large text keeps the full width instead, and scrolls.
+
+## D084 — Report dependency updates without failing the build
+
+Supersedes the fail-on-update part of D039, D044 and D048. `GradleDependency`, `NewerVersionAvailable` and `AndroidGradlePluginVersion` compare the catalog with today's repositories, so an unchanged commit turned red whenever a library was published. That blocked the November release checks with 14 errors, and again on December 25 when Roborazzi 1.84.0 appeared a day after the refresh. For outside contributors it would mean failing pull requests they did not cause.
+
+These three checks are now informational. They still appear in the lint report, which was confirmed with a deliberately outdated library. Dependabot proposes updates monthly, and CI runs the full gate on them. All other lint warnings remain errors, without a baseline or suppressions.
+
+## D085 — License the project under Apache-2.0
+
+The repository was public without a license, which legally reserves all rights: nobody could reuse or contribute code. Apache-2.0 matches the owner's goal that everyone can use the app and benefit from the code. It is also the license of AndroidX, Kotlin and Material Symbols, and it includes a patent grant. The trade-off is that others may publish closed-source versions; a copyleft license such as GPL-3.0 would prevent that. The owner can still change this before accepting outside contributions.
+
+## D086 — Count a shake by pushes, at any sensor rate
+
+The detector restarted its count whenever two strong samples 80 ms apart pointed the same way. A strong push lasts longer than that below about 3.5 Hz, so slow, sleepy shakes were never recognized. Gravity was also removed with a fixed factor per sample. Android may deliver sensor events faster than requested, and then gentle shakes disappeared too.
+
+A push now counts once, however long it lasts. Three pushes in alternating directions within 1.2 s are a shake. Gravity is removed with a 200 ms time constant. In simulation, every shake from 2 to 7 Hz and from 13 m/s² is found at 5, 10 and 20 ms per sample, and none of 2,400 simulated rolls, bounces, pickups and put-downs triggers it. `ShakeDetectorTest` keeps a selection of both. These traces are synthetic: the threshold still needs recordings from real phones.
+
+A wake-up accelerometer may collect samples for up to two seconds while the screen is off and more than five minutes remain. Without that, it would wake the processor 50 times per second all night. The brief's trade-off for other phones stays as it was: with the screen off, they listen during the last five minutes under a wake lock.
+
+## D087 — Make the soft warning strong enough to feel
+
+Two 35 ms pulses at 16 % strength are below what many small motors can produce at all. Soft is now two 50 ms pulses at 35 %, Strong three 150 ms pulses at 86 %. Without amplitude control, Soft is one short tick, as the brief asks, and Strong keeps its pattern. How it feels has to be judged on a phone.
+
+## D088 — Start the service without a deadline while the app is visible
+
+`startForegroundService` obliges the service to promote itself within a few seconds, or Android crashes the app. The service runs on the main thread, after the first screen has been drawn. On a slow emulated Android 8 phone, a cold start missed the deadline: the app crashed and the timer never stopped the player. A widget or shortcut on a slow or busy phone takes the same path.
+
+A visible app may use `startService`, which has no deadline. The Android 8 and 13 sources (`ActiveServices.startServiceLocked`) show that only `fgRequired` starts schedule the timeout, and that both calls evaluate the same while-in-use and foreground-start permissions. The service still promotes itself first thing. Starts without a visible activity keep `startForegroundService`; they have no screen to draw. If Android refuses the plain start, the gateway falls back to the foreground start.
+
+## D089 — Resource names are unique across modules
+
+All modules share one resource namespace in the finished app. Home and Settings both defined `extend`, `nightly`, `test` and `unrestricted` with different texts, so Settings showed "+ %1$d min" where it should say "Extend by". Module tests and screenshots cannot see this, because each module builds alone. Eight more names collided with equal texts.
+
+The Settings and notification copies now have a module prefix, and `UniqueResourceNamesTest` fails when two modules define the same name. The Play Store images are rendered in the app module, so they show the merged result.
+
+## D090 — Take the app icon from the design
+
+The launcher moon filled 75 % of the visible icon and sat 2 dp off center. The design's moon is the Material symbol `dark_mode`, centered, at 42 %. The launcher, tile and notification now use it. Android recommends logos of at least 48 dp, but the design is the authority here. The launcher icon keeps the design's colors in light and dark mode, because launchers cache icons and the Play Store shows only one. The splash icon still follows the theme. Nightly keeps `bedtime`, which the brief names.
+
+## D091 — Render the store listing from the app
+
+`StoreImagesTest` draws the icon, the feature graphic and five phone screenshots from the real screens at the sizes Google Play asks for, without an alpha channel. They are compared on every release build, so the listing cannot fall behind the app. The files use the fastlane layout, which F-Droid reads too.
+
+## D092 — An old launch never starts a timer
+
+Reopening the app from Recents, or restoring it after its process was cleared, delivers the original intent again. When that was a widget or shortcut tap, a new timer started. Such launches now open the app only. A new tap still arrives through `onNewIntent`.
+
+## D093 — Recover a volume step that was interrupted
+
+The recorded volume was written before the change and confirmed after it. If the app died in between, the recorded and the real volume differed, recovery assumed that the user had changed it, and the phone stayed quiet. The record now also holds the intended step, and recovery accepts either value. Every other restore rule is unchanged.
+
+## D094 — One loop keeps the minutes current
+
+"N min left" was refreshed every 60 seconds from the start of the service. Coroutine delays pause while the phone sleeps, so the text could be a minute off afterwards. The notification, tile and widgets now share one loop that waits for the next whole minute of the countdown and restarts when the screen turns on.
+
+## D095 — Version 1.0.0, and reports that say where they come from
+
+The first public version is 1.0.0 with version code 1, set in `gradle.properties`. Shared diagnostics start with the app version, Android version and phone model, and *About* shows the version. The privacy policy names all three. The model is not a unique identifier, and the user still sees the report before choosing a recipient.
+
+## D096 — A gap between two songs is not silence
+
+At the deadline the app looked at playback once. If the timer ended between two songs, or while a video app counted down to the next video, it saw nothing playing, finished, and restored the volume. The next song then played on, at full volume. The same happened after a call that had delayed the stop, because players resume a moment after the call ends.
+
+If something was playing within the last 90 seconds, or a call or alarm had delayed the stop, the app now waits up to 15 seconds for playback to come back and then stops it. One observation a minute before the end makes this work with the fade and the warning turned off. If the phone is woken during the wait, whatever starts next was started by the user and is left alone. If nothing was playing, the timer still finishes at once.
+
+The fade treats a gap the same way. It starts with the next song instead of being skipped, and it keeps lowering the volume through a gap, so the next song does not start loud. Silence was never a reason in the brief to end a fade; a changed volume or output is, and those rules are unchanged.
+
+## D097 — Keep constructors that old libraries create by reflection
+
+In the optimized release build, both widgets stayed on their loading text. Glance runs its widget sessions through WorkManager 2.7.1, and WorkManager creates `OverwritingInputMerger` by reflection. Its keep rule names only the class. Since AGP 9, R8 no longer keeps the default constructor for such a rule, so the class was there but could not be created. D058 fixed the same problem for WorkManager's database, which had crashed the app at start. Debug builds are not affected, and nothing on a computer can notice it.
+
+One rule keeps the constructors of all input mergers. The release audit now compares R8's lists of kept classes and removed members, and it fails when a kept class has lost its default constructor. It found exactly these two classes in the previous build. Turning off `android.r8.strictFullModeForKeepRules` would hide the whole group of problems, but it is a compatibility switch that a later Android Gradle Plugin can remove.
+
+## D098 — Muted players are missing from Android's list
+
+Before it requests audio focus or changes the volume, the app checks the list of active players for an alarm or a call. If music was playing but the list was empty, it assumed that something could be hidden, skipped the fade and the focus request, and used only the pause key.
+
+Since Android 14 the public list contains *audible* players only (`AudioPlaybackConfiguration.isActive`, checked in the sources of API 33 to 37.1). Android 14, 15 and 16 leave out players that mute themselves. Android 16 QPR1 and 17 also leave out every player while the music volume is 0, and that is where the fade ends. After every complete fade, the app would have skipped its most widely supported way to stop a player, and could not have brought the volume back when somebody shakes the phone in the last second.
+
+An alarm that can be heard is not muted, so on these versions it is always listed, and an empty list is safe. Below Android 14 the list has every started player, muted or not. There an empty list is still unexplained, and the cautious rule stays.
+
+An Android 15 emulator showed this with the silent test player. No earlier test could, because Robolectric keeps the list that a test sets.
+
+## D099 — End the fade at step 1, not at 0
+
+The brief asks to lower the volume to `getStreamMinVolume`, "not mute". On nearly every phone that minimum is 0 for music, and 0 is mute: Android 16 QPR1 and newer even report every player as muted there (D098). Players can also react to it. Users report, for example, that Spotify [starts by itself when the phone is unmuted](https://community.spotify.com/t5/Android/Spotify-auto-starts-when-phone-is-quot-un-muted-quot/td-p/5387165). If a player pauses at volume 0 and plays on when the volume returns, the timer finds silence at the end, restores the volume, and the music comes back for the rest of the night. How individual players behave has not been verified; case C11 in the manual test plan checks it.
+
+The fade now ends on the first audible step on every Android version, as it already did on Android 8.0 and 8.1 (D015). On a scale of 15 steps that is close to silence, so the end still sounds like a fade. A higher minimum set by the phone is respected, and a volume that is already at step 1 is not faded.
+
+## D100 — Measure the design instead of estimating it
+
+Home and Settings were rendered at the scale of the pictures in `/design`, placed next to them, and measured. The app had been close, but smaller, coarser or looser in many places. Changed to the measured values:
+
+- **Text:** the design sets the system font without extra letter spacing, so body, label and title styles do too. The end time and the labels of 56 dp buttons are 16 sp. With these widths, "One-minute warning" fits on one line, as drawn.
+- **Running ring:** 16 waves per turn, 4.8 dp up and down, 10 dp thick. Before, it had 11 waves of 9.9 dp. Material can lower a wave only after it has drawn it at full height once; until then it draws a flat ring. The wave therefore starts full and settles within half a second.
+- **Buttons:** − and + are icons, connected buttons are 2 dp apart, and the theme buttons are 40 dp high. If the icons don't fit, both pills show signed text. If "15 min" doesn't fit, all four presets show the number alone, as the brief allows; TalkBack still reads "15 min".
+- **Settings:** 72 dp rows, filled icons, a check icon and a chevron after the value, the test in the accent color, no dots on the slider, and Material's large app bar with its 28 sp title.
+- **Icons:** Nightly uses the moon `dark_mode`, which the pictures show everywhere. The brief's text names `bedtime`, but for icons the pictures are the authority. The phone icon has solid areas above and below its screen.
+- **Wide windows:** the dial and its controls stay together in the middle, at most 960 dp wide, instead of spreading over a tablet.
+
+Where the brief gives a number, the number wins over the picture. The differences that remain are listed in [PROGRESS](PROGRESS.md#differences-from-the-design).
+
+## D101 — A silent player is not always a stopped player
+
+A device test on Android 17 found this. The player ignored the audio focus request, and at that moment Android had no audio data for it. `AudioManager.isMusicActive` said "no" for a few seconds, although the player was still running. The app reported "stopped using audio focus", gave the focus back and restored the volume. The music would have gone on.
+
+On a phone, a stream that is loading looks the same. `getActivePlaybackConfigurations` still lists such a player, and the brief names both sources. They now work together:
+
+- After media sessions and audio focus, silence counts only when no running media player is listed. Otherwise the pause key follows.
+- After the pause key, silence is enough. Some apps keep an empty audio track running after a pause, and they must not be reported as a failure.
+- A player that is loading when the timer ends is stopped, instead of being treated as "nothing playing".
+- While a silent player is listed, the volume comes back after 11.5 seconds of silence instead of 2.5.
+
+For a player that obeys, nothing changes, because Android removes it from the list as soon as it pauses.

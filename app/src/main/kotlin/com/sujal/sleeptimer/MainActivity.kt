@@ -1,9 +1,11 @@
 package com.sujal.sleeptimer
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -15,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.sujal.sleeptimer.core.model.PlaybackController
 import com.sujal.sleeptimer.core.model.RuntimeCapabilities
+import com.sujal.sleeptimer.core.timer.SurfaceIntents
 import com.sujal.sleeptimer.core.timer.TimerAppScope
 import com.sujal.sleeptimer.core.timer.TimerGateway
 import com.sujal.sleeptimer.core.timer.TimerServiceIntents
@@ -49,6 +52,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        if (SurfaceIntents.isRepeatedLaunch(intent, savedInstanceState)) intent.action = Intent.ACTION_MAIN
         enableEdgeToEdge()
         splash.setKeepOnScreenCondition { !contentReady }
         val appearance = WindowAppearance(window)
@@ -80,9 +84,16 @@ class MainActivity : ComponentActivity() {
                 appearance = appearance,
                 onReady = { contentReady = true },
                 externalNavigation = externalNavigation,
+                onDarkTheme = ::styleSystemBars,
             )
         }
     }
+
+    /** The app's theme can differ from the system's, and before Android 12 the system bars only know the latter. */
+    private fun styleSystemBars(dark: Boolean) = enableEdgeToEdge(
+        statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+        navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { dark },
+    )
 
     override fun onPostResume() {
         super.onPostResume()
@@ -109,10 +120,7 @@ class MainActivity : ComponentActivity() {
     fun settingsRefresh() = settingsViewModel.refresh()
 
     private fun handleSurfaceCommand() {
-        val request = com.sujal.sleeptimer.core.timer.SurfaceIntents.parse(
-            intent.action,
-            intent.getIntExtra(com.sujal.sleeptimer.core.timer.SurfaceIntents.MINUTES, -1),
-        ) ?: return
+        val request = SurfaceIntents.parse(intent.action, intent.getIntExtra(SurfaceIntents.MINUTES, -1)) ?: return
         intent.action = Intent.ACTION_MAIN
         externalNavigation++
         lifecycleScope.launch { surfaceLaunch.launch(request) }
@@ -152,5 +160,9 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val MAX_COMMAND_ID = 128
+
+        // The defaults of enableEdgeToEdge, which it keeps private. Only button navigation shows them.
+        val LIGHT_SCRIM = Color.argb(0xe6, 0xff, 0xff, 0xff)
+        val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
     }
 }

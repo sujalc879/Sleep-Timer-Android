@@ -1,6 +1,6 @@
 # Sleep timer — hardening test plan
 
-Updated December 24, 2026 (Asia/Kolkata). Covers every edge case in AGENTS.md §6 and the adaptive/accessibility requirements in §§7–8. Stop cancels a timer and leaves playback running. Expiry runs the guarded playback-stop pipeline.
+Updated December 26, 2026 (Asia/Kolkata). Covers every edge case in AGENTS.md §6 and the adaptive/accessibility requirements in §§7–8. Stop cancels a timer and leaves playback running. Expiry runs the guarded playback-stop pipeline.
 
 ## Evidence and result recording
 
@@ -10,6 +10,49 @@ Current evidence is in [PROGRESS.md](PROGRESS.md). Historical Android 15 install
 
 November 13–14 supporting checks are recorded in [PHASE6_DEVICE_RESULTS.md](PHASE6_DEVICE_RESULTS.md): real profile/benchmark execution, cancellation preserving silent harness playback, and a corrected 10-second expiry with one attempt and media-session pause at +66 ms. This narrow screen-on harness check does not mark the broader real-player, volume, lifecycle, Doze or OEM cases below complete. Frame overruns were observed and remain an open failure against the performance target.
 
+### Emulator evidence, December 25–26
+
+These runs used the debug app and the silent test player on an Android 8.0 emulator without hardware acceleration, which is far slower than any phone. They support the cases below. They do not replace them, and they say nothing about real players, speakers, battery managers or timing on a phone.
+
+| Case | What happened | Result |
+|---|---|---|
+| C01 | Nothing playing at the end | Finished quietly |
+| C02, D | 1-minute timer from a cold start, 15 s fade | Volume 9 → 1 in 8 steps, stopped by audio focus, back to 9 |
+| C03 | Player that ignores audio focus, 10 s test | Stopped by the pause key, volume back to 9 |
+| B01, B03 | Process killed 25 s into a 1-minute timer, screen off | Android restarted the service. The run faded and the first stop attempt came 0.26 s after the deadline |
+| B07 | Cold start from the launcher, a shortcut and Recents | One timer per real tap, none from Recents, no crash |
+| D07 | +10 min during the fade | Timer continued with 10 min, volume back to 9, music kept playing |
+| D07 | Stop during the fade | Timer canceled, volume back to 9 |
+| C09 | Silence from 0.7 s before the end until 5 s after it, screen off | The next song was stopped 0.7 s after it started, at the lowest volume. Volume back to 9 |
+| B05 | App updated during a 30-minute timer | The timer continued |
+| F01 | Screen-off option with the administrator active, screen kept on | The screen stayed on until playback had stopped and the volume was back, then the phone locked |
+| R07 | **Optimized release build:** 10 s test, Settings, both widgets, starting from a widget, the tile | All work. This run found widgets that stayed empty in the release build only (D097); fixed and repeated |
+
+The same on an **Android 15** emulator with the optimized release build (an image without a visible screen; the app was driven through its accessibility tree):
+
+| Case | What happened | Result |
+|---|---|---|
+| H, C02 | First start with Android 15's default permissions | Home shows "1 thing to fix", because exact alarms are not allowed by default |
+| R07, D | 10 s test with the silent test player | First run: the fade and audio focus were skipped, because Android 14+ hides muted players (D098). After the fix: volume 5 → 3 during the fade, stopped by audio focus, back to 5 |
+| C02, L | 1-minute timer typed in the Custom sheet, exact alarms not allowed, screen off | The player stopped, the volume was back at 5, the service had ended |
+
+Forced deep sleep could not be tested: that image has it turned off. The debug build is too slow to start there.
+
+### Automated device tests
+
+`./gradlew :devicetest:connectedBenchmarkReleaseAndroidTest` runs these against the optimized app ([how to prepare](../CONTRIBUTING.md#test-on-a-phone-or-emulator)). Results on emulators without hardware acceleration, December 26–27:
+
+| Test | Android 15 | Android 17 |
+|---|---|---|
+| An ordinary player fades out, stops, and gets its volume back | Passed | Passed |
+| A player that ignores audio focus is paused with the media key | Passed | Found a bug: a silent moment was taken for a stop ([D101](DECISIONS.md#d101--a-silent-player-is-not-always-a-stopped-player)). Fixed, and passed when repeated |
+| A muted player is stopped, too | Passed | Passed |
+| With the screen off, the player stops on time and cannot resume by itself | Passed | Passed |
+| The timer survives the death of its process | Passed | Passed |
+| Stopping the timer during the fade keeps the music and its volume | Passed | Passed |
+| The nightly timer starts while the app is closed | Passed: started at the exact minute | Passed |
+| The nightly timer then stops the player | No result yet | Passed |
+
 Use one result row per case/player/route/configuration:
 
 | Date / commit | Case / configuration | Expected / observed | Result | Diagnostics / notes |
@@ -18,7 +61,7 @@ Use one result row per case/player/route/configuration:
 
 ## Prepare and install
 
-Use JDK 21, SDK Platform 37.0 and Build Tools 36.0.0. Wait until the timer is idle. Preserve any installation signed with another debug key. From the repository root on macOS, connect and authorize USB debugging.
+Use JDK 21, SDK Platform 37.1 and Build Tools 36.0.0. Wait until the timer is idle. Preserve any installation signed with another debug key. From the repository root on macOS, connect and authorize USB debugging.
 
 ```sh
 export JAVA_HOME="$(/usr/libexec/java_home -F -v 21)"
@@ -108,7 +151,7 @@ Do not use force-stop as a substitute for process-death testing: Android deliber
 
 ## C — Playback
 
-Automated references: `PlaybackPipelineTest`, `AndroidPlaybackBackendTest`, debug `tools:testplayer`. Device status for C01–C08: **PENDING**.
+Automated references: `PlaybackPipelineTest`, `AndroidPlaybackBackendTest`, debug `tools:testplayer`. Device status for C01–C11: **PENDING**.
 
 | ID | Exact procedure | Expected result |
 |---|---|---|
@@ -120,10 +163,13 @@ Automated references: `PlaybackPipelineTest`, `AndroidPlaybackBackendTest`, debu
 | C06 | Cast/remote playback, notification access off then on; repeat disconnect/reconnect near expiry. | Access on allows direct session pause; absent/vanished remote visibility never becomes a false verified remote success. Limitations are reported. |
 | C07 | Unplug wired headphones or disconnect Bluetooth mid-run. | Player may pause itself; timer continues to original deadline; route safety prevents inappropriate fade/restore. |
 | C08 | After watchdog completes, deliberately resume playback; also resume after user Stop. | No further timer pause outside watchdog; cancellation never stops playback. |
+| C09 | Let a timer end between two songs and during YouTube's "Up next" countdown. For example, start a 2-minute timer when a video has 1:58 left. | The next song or video is stopped within about 15 s and starts quietly after a fade. If the phone is woken during the gap, whatever the user starts keeps playing. |
+| C10 | Take a call during the last minute, let the timer end during the call, then hang up. | Nothing is stopped during the call. If the player resumes by itself afterwards, it is stopped. |
+| C11 | With each player: let a timer with a fade end, and wait two minutes. With Spotify Free, also let one end during an advertisement. | The player does not start again after the volume is restored. |
 
 ## D — Volume and route safety
 
-Automated references: `VolumeFaderTest`, pending-restore tests in `PlaybackPipelineTest`, guarded backend tests. Device status for D01–D08: **PENDING**. Current native fade eligibility is deliberately conservative: API 26–32 and ambiguous/unobservable routes skip volume changes; see [playback README](../core/playback/README.md).
+Automated references: `VolumeFaderTest`, pending-restore tests in `PlaybackPipelineTest`, guarded backend tests. Device status for D01–D08: **PENDING**. The fade works on ordinary phone, headphone and Bluetooth outputs without notification access. The [playback README](../core/playback/README.md) lists when it is skipped.
 
 | ID | Exact procedure | Expected result |
 |---|---|---|

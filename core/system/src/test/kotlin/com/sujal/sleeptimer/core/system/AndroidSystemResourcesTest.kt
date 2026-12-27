@@ -56,28 +56,28 @@ class AndroidSystemResourcesTest {
 
     @Test
     @Suppress("DEPRECATION")
-    fun warningHonorsHapticPreferenceAndCallState() {
+    fun warningIsSilentDuringCallsButNotWhenOnlyVibrateOnTapIsOff() {
         val vibrator = vibrator()
         shadowOf(vibrator).setHasVibrator(true)
         val feedback = AndroidTimerFeedback(context, Diagnostics { })
+        val audio = context.getSystemService(AudioManager::class.java)!!
         Settings.System.putInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 0)
-        feedback.warning(WarningMode.SOFT)
-        assertThat(shadowOf(vibrator).isVibrating).isFalse()
 
-        Settings.System.putInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1)
-        context.getSystemService(AudioManager::class.java)!!.mode = AudioManager.MODE_IN_COMMUNICATION
+        audio.mode = AudioManager.MODE_IN_COMMUNICATION
         feedback.warning(WarningMode.STRONG)
         assertThat(shadowOf(vibrator).isVibrating).isFalse()
+
+        audio.mode = AudioManager.MODE_NORMAL
+        feedback.warning(WarningMode.SOFT)
+        assertThat(shadowOf(vibrator).isVibrating).isTrue()
     }
 
     @Test
     @Config(sdk = [35])
-    @Suppress("DEPRECATION")
     fun warningUsesAlarmVibrationWithoutBypassFlags() {
         val vibrator = vibrator()
         shadowOf(vibrator).setHasVibrator(true)
         shadowOf(vibrator).setHasAmplitudeControl(false)
-        Settings.System.putInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1)
         context.getSystemService(AudioManager::class.java)!!.mode = AudioManager.MODE_NORMAL
 
         AndroidTimerFeedback(context, Diagnostics { }).warning(WarningMode.SOFT)
@@ -86,6 +86,22 @@ class AndroidSystemResourcesTest {
         val attributes = shadowOf(vibrator).vibrationAttributesFromLastVibration as VibrationAttributes
         assertThat(attributes.usage).isEqualTo(VibrationAttributes.USAGE_ALARM)
         assertThat(attributes.flags).isEqualTo(0)
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun strongWarningIsLongerThanSoftEvenWithoutAmplitudeControl() {
+        val vibrator = vibrator()
+        shadowOf(vibrator).setHasVibrator(true)
+        shadowOf(vibrator).setHasAmplitudeControl(false)
+        context.getSystemService(AudioManager::class.java)!!.mode = AudioManager.MODE_NORMAL
+        val feedback = AndroidTimerFeedback(context, Diagnostics { })
+
+        feedback.warning(WarningMode.SOFT)
+        assertThat(shadowOf(vibrator).milliseconds).isEqualTo(50)
+
+        feedback.warning(WarningMode.STRONG)
+        assertThat(shadowOf(vibrator).pattern).isEqualTo(longArrayOf(0, 150, 100, 150, 100, 150))
     }
 
     @Test

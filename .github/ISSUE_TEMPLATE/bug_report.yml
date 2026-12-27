@@ -1,0 +1,39 @@
+name: Bug report
+description: Something does not work, for example a player keeps playing
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone and Android version
+      placeholder: Moto g54 5G, Android 15
+    validations:
+      required: true
+  - type: input
+    id: player
+    attributes:
+      label: Player app and audio output
+      placeholder: Spotify on Bluetooth headphones
+  - type: dropdown
+    id: test
+    attributes:
+      label: Result of Settings → Run a 10-second test
+      options:
+        - Your player stopped
+        - Your player is still playing
+        - Nothing was playing
+        - I did not run it
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Settings → Share diagnostics. It has no player names or media details, but please read it first.
+      render: text

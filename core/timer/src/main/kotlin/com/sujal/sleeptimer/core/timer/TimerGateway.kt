@@ -79,7 +79,22 @@ class TimerGateway @Inject constructor(
         return false
     }
 
-    private fun startService(intent: Intent): Boolean = try {
+    private fun startService(intent: Intent): Boolean =
+        (capabilities.activityVisible && startWhileVisible(intent)) || startFromBackground(intent)
+
+    /**
+     * A visible app may start its service without promising Android to promote it within seconds. A slow first frame
+     * breaks that promise, and Android then crashes the app and its timer. The service promotes itself either way.
+     */
+    private fun startWhileVisible(intent: Intent): Boolean = try {
+        context.startService(intent) != null
+    } catch (_: IllegalStateException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+
+    private fun startFromBackground(intent: Intent): Boolean = try {
         ContextCompat.startForegroundService(context, intent)
         true
     } catch (_: IllegalStateException) {

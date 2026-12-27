@@ -25,7 +25,7 @@ internal class ActiveMediaSessions(context: Context, private val diagnostics: Di
         return try {
             val controllers = manager?.getActiveSessions(component) ?: return SessionSnapshot(emptyList(), false)
             val remotePlaying = controllers.any { controller ->
-                controller.playbackInfo?.playbackType == MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE &&
+                controller.playbackInfo.playbackType == MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE &&
                     controller.playbackState?.state in PLAYING_STATES
             }
             SessionSnapshot(controllers, observable = true, remotePlaying = remotePlaying)

@@ -17,15 +17,21 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsMatcher.Companion.keyIsDefined
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
@@ -37,6 +43,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.google.common.truth.Truth.assertThat
 import com.sujal.sleeptimer.core.designsystem.SleepTimerTheme
+import com.sujal.sleeptimer.core.model.StopResult
+import com.sujal.sleeptimer.core.model.StopStatus
 import com.sujal.sleeptimer.core.model.TimerLimits
 import com.sujal.sleeptimer.core.model.TimerPhase
 import java.util.Locale
@@ -45,6 +53,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, qualifiers = "w390dp-h844dp-mdpi")
@@ -62,6 +71,49 @@ class HomeUiTest {
         rule.onNodeWithText("Stopping playback", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("Canceling timer", useUnmergedTree = true).assertDoesNotExist()
     }
+
+    @Test fun talkBackHearsTimerEventsOnceAndNeverTheTickingCountdown() {
+        val live = mutableStateOf(homeFixture())
+        rule.setContent {
+            val layout by rememberHomeLayoutState(live)
+            SleepTimerTheme(dynamicColor = false) { HomeScreen(layout, homeActions(), {}, liveState = live) }
+        }
+        rule.onNode(keyIsDefined(SemanticsProperties.PaneTitle)).assertDoesNotExist()
+        val end = homeFixture().endWallMillis
+        val running = homeFixture().copy(
+            runId = "run",
+            phase = TimerPhase.RUNNING,
+            remainingMillis = 20 * TimerLimits.MINUTE,
+            endElapsedMillis = 1,
+        )
+        rule.runOnIdle { live.value = running }
+        assertAnnounced("Timer running. Ends at ${timeOf(end)}")
+        // A tick, even one that rounds the end time differently, is not a new event.
+        rule.runOnIdle {
+            live.value =
+                running.copy(remainingMillis = 19 * TimerLimits.MINUTE, endWallMillis = end + TimerLimits.MINUTE)
+        }
+        assertAnnounced("Timer running. Ends at ${timeOf(end)}")
+        val extended = end + 10 * TimerLimits.MINUTE
+        rule.runOnIdle { live.value = running.copy(endElapsedMillis = 2, endWallMillis = extended) }
+        assertAnnounced("Timer running. Ends at ${timeOf(extended)}")
+
+        rule.runOnIdle { live.value = running.copy(endElapsedMillis = 2, remainingMillis = 59 * TimerLimits.SECOND) }
+        assertAnnounced("Less than one minute left")
+        val dial = rule.onNodeWithContentDescription("Time remaining")
+        val spoken = dial.fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+        rule.runOnIdle { live.value = running.copy(endElapsedMillis = 2, remainingMillis = 58 * TimerLimits.SECOND) }
+        assertThat(dial.fetchSemanticsNode().config[SemanticsProperties.StateDescription]).isEqualTo(spoken)
+
+        rule.runOnIdle { live.value = homeFixture().copy(finished = StopResult(StopStatus.STOPPED)) }
+        assertAnnounced("Playback stopped")
+    }
+
+    private fun assertAnnounced(title: String) =
+        rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)).assertExists()
+
+    private fun timeOf(wall: Long): String =
+        android.text.format.DateFormat.getTimeFormat(rule.activity).format(java.util.Date(wall))
 
     @Test fun aLocaleChangeUpdatesTheRememberedCountdownDigits() {
         val base = Configuration(rule.activity.resources.configuration)
@@ -90,11 +142,11 @@ class HomeUiTest {
             SideEffect { screenCompositions++ }
             SleepTimerTheme(dynamicColor = false) { HomeScreen(currentLayout, homeActions(), {}, liveState = live) }
         }
-        rule.onNodeWithText("− 5 min").assertIsEnabled()
+        rule.onNodeWithContentDescription("Remove 5 minutes").assertIsEnabled()
         val before = screenCompositions
         rule.runOnIdle { live.value = live.value.copy(remainingMillis = 300 * TimerLimits.SECOND, progress = 0.5f) }
         rule.onNodeWithText("05:00", useUnmergedTree = true).assertExists()
-        rule.onNodeWithText("− 5 min").assertIsNotEnabled()
+        rule.onNodeWithContentDescription("Remove 5 minutes").assertIsNotEnabled()
         rule.runOnIdle {
             assertThat(screenCompositions).isEqualTo(before)
             assertThat(live.value.forLayout()).isEqualTo(layout)
@@ -132,6 +184,19 @@ class HomeUiTest {
         rule.mainClock.advanceTimeBy(2_000)
         rule.onNodeWithText("24:17", useUnmergedTree = true).assertDoesNotExist()
         rule.onNodeWithText("30:00", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h568dp-mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // Measures real text widths.
+    fun narrowPresetsShowTheNumberAloneButAreReadInFull() {
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, fontScale = 2f)) {
+                SleepTimerTheme(dynamicColor = false) { HomeScreen(homeFixture(), homeActions(), {}) }
+            }
+        }
+        rule.onNodeWithContentDescription("15 min").assertTextEquals("15")
+        rule.onNodeWithContentDescription("60 min").assertTextEquals("60")
     }
 
     @Test fun aQuickStartStopStartKeepsTheIdleExitAndReplacesTheOldRun() {
@@ -178,7 +243,7 @@ class HomeUiTest {
             live.value = live.value.copy(remainingMillis = live.value.remainingMillis - TimerLimits.SECOND)
         }
         rule.onNodeWithText("44:59", useUnmergedTree = true).assertExists()
-        rule.onNodeWithText("− 5 min").assertIsEnabled()
+        rule.onNodeWithContentDescription("Remove 5 minutes").assertIsEnabled()
     }
 
     @Test fun presetsKeyboardAndTalkBackRangeActionsChangeTheSameDuration() {
@@ -196,6 +261,7 @@ class HomeUiTest {
             }
         }
         rule.onNodeWithText("45 min").performClick().assertIsOn()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
         val dial = rule.onNodeWithContentDescription("Timer duration")
         dial.performSemanticsAction(SemanticsActions.SetProgress) { assertThat(it(30f)).isTrue() }
         dial.performSemanticsAction(SemanticsActions.RequestFocus)
@@ -245,7 +311,7 @@ class HomeUiTest {
         rule.runOnIdle { assertThat(state.durationMillis).isEqualTo(45 * TimerLimits.MINUTE) }
         rule.onNodeWithContentDescription("Start").performClick()
         rule.onNodeWithContentDescription("Open settings").assertDoesNotExist()
-        rule.onNodeWithText("− 5 min").assertIsNotEnabled()
+        rule.onNodeWithContentDescription("Remove 5 minutes").assertIsNotEnabled()
         rule.onNodeWithContentDescription("Stop").performClick()
         rule.runOnIdle { assertThat(stops).isEqualTo(1) }
     }
@@ -264,6 +330,33 @@ class HomeUiTest {
         rule.onNodeWithContentDescription("Timer duration").performScrollTo().assertIsDisplayed()
         rule.onNodeWithContentDescription("Start").performScrollTo().assertIsDisplayed()
         rule.onNodeWithContentDescription("Nightly").performScrollTo().assertIsDisplayed()
+    }
+
+    /** A 360 x 640 dp phone leaves 568 dp for the app between the status bar and three-button navigation. */
+    @Test
+    @Config(qualifiers = "w360dp-h568dp-mdpi")
+    fun aSmallPhoneShowsStartAndStopWithoutScrolling() {
+        var state by mutableStateOf(homeFixture())
+        rule.setContent { SleepTimerTheme(dynamicColor = false) { HomeScreen(state, homeActions(), {}) } }
+        listOf("Timer duration", "Custom", "Start", "Nightly").forEach { assertFullyVisible(it) }
+
+        rule.runOnIdle {
+            state = state.copy(
+                runId = "run",
+                remainingMillis = 24 * TimerLimits.MINUTE,
+                progress = 0.8f,
+                shakeMonitoringActive = true,
+            )
+        }
+        listOf("Time remaining", "Stop").forEach { assertFullyVisible(it) }
+    }
+
+    private fun assertFullyVisible(description: String) {
+        val root = rule.onRoot().fetchSemanticsNode().boundsInWindow
+        val node = rule.onNodeWithContentDescription(description).assertIsDisplayed().fetchSemanticsNode()
+        assertThat(node.boundsInWindow.top).isAtLeast(root.top)
+        // Clipped bounds stop at the edge, so compare the laid-out position and size.
+        assertThat(node.positionInWindow.y + node.size.height).isAtMost(root.bottom)
     }
 
     @Test fun customValidatesUpperBoundAndStartsTheExactChosenDuration() {

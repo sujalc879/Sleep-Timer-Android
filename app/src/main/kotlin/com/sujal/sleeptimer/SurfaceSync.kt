@@ -7,11 +7,13 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.service.quicksettings.TileService
 import androidx.core.content.ContextCompat
+import com.sujal.sleeptimer.core.model.Clock
 import com.sujal.sleeptimer.core.model.Diagnostics
+import com.sujal.sleeptimer.core.model.RuntimeCapabilities
 import com.sujal.sleeptimer.core.model.SettingsStore
 import com.sujal.sleeptimer.core.model.StopStatus
-import com.sujal.sleeptimer.core.model.TimerLimits
 import com.sujal.sleeptimer.core.model.isActive
+import com.sujal.sleeptimer.core.model.millisUntilNextMinute
 import com.sujal.sleeptimer.core.timer.TimerAppScope
 import com.sujal.sleeptimer.core.timer.TimerEngine
 import com.sujal.sleeptimer.core.timer.TimerNotifications
@@ -22,7 +24,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -30,10 +31,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+/** Keeps the tile, the widgets and the notification's minutes in step with the engine from one place. */
 @Singleton
+@Suppress("LongParameterList") // Hilt passes one collaborator per surface or signal.
 class SurfaceSync @Inject constructor(
     @ApplicationContext private val context: Context,
     private val engine: TimerEngine,
@@ -41,6 +43,8 @@ class SurfaceSync @Inject constructor(
     private val diagnostics: Diagnostics,
     @TimerAppScope private val scope: CoroutineScope,
     private val notifications: TimerNotifications,
+    private val capabilities: RuntimeCapabilities,
+    private val clock: Clock,
 ) {
     private var started = false
     private val configuration = MutableStateFlow(0L)
@@ -86,16 +90,29 @@ class SurfaceSync @Inject constructor(
                 "${state.initialized}:${snapshot.run?.id}:${snapshot.phase}:${snapshot.run?.endElapsed}:" +
                     "${snapshot.selectedDurationMillis}:${preferences.dynamicColor}:${preferences.theme}:$version"
             }.distinctUntilChanged().collectLatest {
-                if (configuration.value != previousConfiguration && engine.state.value.snapshot.isActive) {
+                if (configuration.value != previousConfiguration) {
                     previousConfiguration = configuration.value
-                    notifications.refresh(engine.state.value, stateChanged = false)
+                    refreshNotification()
                 }
                 refresh()
-                while (currentCoroutineContext().isActive && engine.state.value.snapshot.isActive) {
-                    delay(TimerLimits.MINUTE)
+                while (true) {
+                    delay(untilNextMinute() ?: break)
+                    refreshNotification()
                     refresh()
                 }
             }
+        }
+    }
+
+    private fun untilNextMinute(): Long? = engine.state.value.snapshot.takeIf { it.isActive }?.run?.let {
+        millisUntilNextMinute(it.endElapsed - clock.elapsedRealtime())
+    }
+
+    private fun refreshNotification() {
+        val state = engine.state.value
+        // Only the foreground service removes its ongoing notification again.
+        if (state.snapshot.isActive && capabilities.foregroundServiceActive) {
+            notifications.refresh(state, stateChanged = false)
         }
     }
 

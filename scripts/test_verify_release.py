@@ -1,4 +1,4 @@
-"""Regression tests for malformed or misaligned native artifact rejection."""
+"""Regression tests for the release audit: native alignment, forbidden code and removed constructors."""
 
 import struct
 from pathlib import Path
@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from zipfile import ZipFile, ZipInfo
 
-from verify_release import elf_alignment, inspect_archive
+from verify_release import constructorless_classes, elf_alignment, inspect_archive
 
 
 def elf(alignment=16_384):
@@ -88,6 +88,32 @@ class NativeArchiveTest(unittest.TestCase):
                 archive.writestr("classes.dex", b"Landroidx/benchmark/macro/MacrobenchmarkScope;")
             with self.assertRaisesRegex(ValueError, "Debug/benchmark code"):
                 inspect_archive(path, True)
+
+
+class ReflectionTest(unittest.TestCase):
+    SEEDS = """androidx.work.OverwritingInputMerger
+androidx.work.impl.WorkDatabase_Impl
+androidx.work.impl.WorkDatabase_Impl: WorkDatabase_Impl()
+androidx.compose.material3.ButtonGroupElement
+"""
+
+    def test_a_kept_class_without_its_constructor_is_reported(self):
+        usage = """androidx.work.OverwritingInputMerger:
+    public void <init>()
+androidx.compose.material3.ButtonGroupElement:
+    public void <init>()
+androidx.work.PeriodicWorkRequest
+"""
+        self.assertEqual(constructorless_classes(self.SEEDS, usage), ["androidx.work.OverwritingInputMerger"])
+
+    def test_other_removed_members_are_fine(self):
+        usage = """androidx.work.impl.WorkDatabase_Impl:
+    public void <init>(int)
+    public void clearAllTables()
+androidx.work.InputMerger:
+    public void <init>()
+"""
+        self.assertEqual(constructorless_classes(self.SEEDS, usage), [])
 
 
 if __name__ == "__main__":

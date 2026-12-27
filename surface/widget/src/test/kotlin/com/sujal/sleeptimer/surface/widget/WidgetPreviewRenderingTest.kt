@@ -14,6 +14,7 @@ import androidx.glance.appwidget.composeForPreview
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import java.io.File
+import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -64,15 +65,37 @@ class WidgetPreviewRenderingTest {
             R.drawable.widget_preview_dial
         }
         val reference = BitmapFactory.decodeResource(context.resources, referenceId)
-        assertThat(bitmap.sameAs(reference)).isTrue()
         val output = File("build/outputs/widget-previews/$name.png")
         output.parentFile.mkdirs()
         output.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        Unit
+        assertThat(bitmap.width to bitmap.height).isEqualTo(reference.width to reference.height)
+        assertThat(largestChannelDifference(bitmap, reference)).isAtMost(ROUNDING_TOLERANCE)
     }
+
+    private fun largestChannelDifference(actual: Bitmap, expected: Bitmap): Int {
+        val first = pixels(actual)
+        val second = pixels(expected)
+        return first.indices.maxOf { index ->
+            CHANNEL_SHIFTS.maxOf { shift ->
+                abs((first[index] ushr shift and CHANNEL_MASK) - (second[index] ushr shift and CHANNEL_MASK))
+            }
+        }
+    }
+
+    private fun pixels(bitmap: Bitmap): IntArray = IntArray(bitmap.width * bitmap.height).also {
+        bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+    }
+
     private fun texts(view: View): List<String> = when (view) {
         is TextView -> listOf(view.text.toString())
         is ViewGroup -> (0 until view.childCount).flatMap { texts(view.getChildAt(it)) }
         else -> emptyList()
+    }
+
+    private companion object {
+        // The references were rendered on an arm64 Mac. x86 rounds anti-aliased arc edges one level differently (D081).
+        const val ROUNDING_TOLERANCE = 1
+        const val CHANNEL_MASK = 0xFF
+        val CHANNEL_SHIFTS = listOf(0, 8, 16, 24)
     }
 }

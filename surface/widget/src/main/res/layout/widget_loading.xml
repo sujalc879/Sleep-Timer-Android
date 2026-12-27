@@ -1,3 +1,4 @@
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center"
-    android:text="@string/widget_label" android:textColor="?android:attr/textColorPrimary" />
+    android:background="@drawable/widget_container" android:backgroundTint="@color/sleeptimer_primary_container"
+    android:text="@string/widget_label" android:textColor="@color/sleeptimer_on_primary_container" />

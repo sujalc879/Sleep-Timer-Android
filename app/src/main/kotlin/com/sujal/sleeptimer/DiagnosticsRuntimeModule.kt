@@ -1,5 +1,6 @@
 package com.sujal.sleeptimer
 
+import android.os.Build
 import android.util.Log
 import com.sujal.sleeptimer.core.model.Clock
 import com.sujal.sleeptimer.core.model.DiagnosticReport
@@ -15,7 +16,11 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object DiagnosticsRuntimeModule {
     @Provides @Singleton
-    fun localDiagnostics(clock: Clock): LocalDiagnostics = LocalDiagnostics(elapsedRealtime = clock::elapsedRealtime)
+    fun localDiagnostics(clock: Clock): LocalDiagnostics = LocalDiagnostics(
+        "App ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}), Android ${Build.VERSION.RELEASE} " +
+            "(API ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}",
+        elapsedRealtime = clock::elapsedRealtime,
+    )
 
     @Provides @Singleton
     fun diagnosticReport(memory: LocalDiagnostics): DiagnosticReport = memory

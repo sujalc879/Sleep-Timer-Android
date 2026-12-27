@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -29,7 +30,7 @@ import kotlinx.coroutines.launch
 enum class HomeRequest { NONE, NIGHTLY, TEST }
 
 private enum class HomeSheet { NONE, CUSTOM, NIGHTLY, READINESS }
-internal enum class ReadinessFix { EXACT, NOTIFICATIONS, BATTERY, SESSIONS, ADMIN, RUNTIME }
+internal enum class ReadinessFix { EXACT, NOTIFICATIONS, BATTERY, SESSIONS, ADMIN, RUNTIME, TEST }
 
 @Composable
 // Own saveable overlay state and event routing together; rendering lives in separate components.
@@ -51,30 +52,11 @@ fun HomeRoute(
     var sheet by rememberSaveable { mutableStateOf(HomeSheet.NONE) }
     var testIntro by rememberSaveable { mutableStateOf(false) }
     var awaitingTest by rememberSaveable { mutableStateOf(false) }
-    var testBaseline by rememberSaveable { mutableStateOf(-1L) }
+    var testBaseline by rememberSaveable { mutableLongStateOf(-1L) }
     var testResult by rememberSaveable { mutableStateOf(false) }
     var exactRationale by rememberSaveable { mutableStateOf(false) }
     var reliabilityRationale by rememberSaveable { mutableStateOf<ReadinessFix?>(null) }
     val system = homeSystemActions(viewModel::refreshAccess, state, snackbar)
-    val fix: (ReadinessFix) -> Unit = { item ->
-        when (item) {
-            ReadinessFix.ADMIN -> {
-                sheet = HomeSheet.NONE
-                onSettings()
-            }
-
-            ReadinessFix.RUNTIME -> {
-                sheet = HomeSheet.NONE
-                viewModel.refreshAccess()
-            }
-
-            ReadinessFix.EXACT -> exactRationale = true
-
-            ReadinessFix.BATTERY, ReadinessFix.SESSIONS -> reliabilityRationale = item
-
-            ReadinessFix.NOTIFICATIONS -> system.fix(item)
-        }
-    }
     val requestNotifications = system.requestNotifications
     val start: (Long) -> Unit = { duration ->
         if (viewModel.start(duration)) {
@@ -101,14 +83,35 @@ fun HomeRoute(
             }
         }
     }
+    val offerTest: () -> Unit = { scope.launch { if (viewModel.isPlaying()) test() else testIntro = true } }
+    val fix: (ReadinessFix) -> Unit = { item ->
+        when (item) {
+            ReadinessFix.ADMIN -> {
+                sheet = HomeSheet.NONE
+                onSettings()
+            }
+
+            ReadinessFix.RUNTIME -> {
+                sheet = HomeSheet.NONE
+                viewModel.refreshAccess()
+            }
+
+            ReadinessFix.EXACT -> exactRationale = true
+
+            ReadinessFix.BATTERY, ReadinessFix.SESSIONS -> reliabilityRationale = item
+
+            ReadinessFix.NOTIFICATIONS -> system.fix(item)
+
+            ReadinessFix.TEST -> {
+                sheet = HomeSheet.NONE
+                offerTest()
+            }
+        }
+    }
     LaunchedEffect(request) {
         when (request) {
             HomeRequest.NIGHTLY -> sheet = HomeSheet.NIGHTLY
-
-            HomeRequest.TEST -> if (!state.running) {
-                if (viewModel.isPlaying()) test() else testIntro = true
-            }
-
+            HomeRequest.TEST -> if (!state.running) offerTest()
             HomeRequest.NONE -> Unit
         }
         onRequestHandled()
@@ -134,7 +137,7 @@ fun HomeRoute(
                 onPreset = {
                     viewModel.commitSelection(it * TimerLimits.MINUTE)
                 }, onReduce = { viewModel.adjust(false) }, onExtend = { viewModel.adjust(true) },
-                onTest = { scope.launch { if (viewModel.isPlaying()) test() else testIntro = true } },
+                onTest = offerTest,
                 onReadiness = { sheet = HomeSheet.READINESS }, onCustom = { sheet = HomeSheet.CUSTOM }, onNightly = {
                     sheet =
                         HomeSheet.NIGHTLY

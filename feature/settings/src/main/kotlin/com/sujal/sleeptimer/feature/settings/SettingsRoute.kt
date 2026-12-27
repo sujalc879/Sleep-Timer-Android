@@ -7,6 +7,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -24,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
@@ -99,16 +101,21 @@ fun SettingsRoute(
                         if (viewModel.locker.active) dialog = SettingsDialog.REMOVE_ADMIN
                     }
                 },
-                nightly = onNightly, test = onTest,
+                nightly = onNightly,
+                nightlyEnabled = { enabled -> scope.launch { if (!viewModel.setNightly(enabled)) onNightly() } },
+                test = onTest,
                 tile = { onAddTile { dialog = SettingsDialog.TILE_HELP } },
                 widget = { dialog = SettingsDialog.WIDGET_PICKER },
                 extend = { dialog = SettingsDialog.EXTEND }, warning = { dialog = SettingsDialog.WARNING },
                 battery = { dialog = SettingsDialog.BATTERY }, sessions = { dialog = SettingsDialog.SESSIONS },
                 diagnostics = { open(diagnosticsShareIntent(viewModel.diagnostics())) },
+                privacy = { dialog = SettingsDialog.PRIVACY },
+                source = { open(Intent(Intent.ACTION_VIEW, resources.getString(R.string.source_url).toUri())) },
+                licenses = { dialog = SettingsDialog.LICENSES },
             ),
             onBack,
         )
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
         val dismiss = { dialog = SettingsDialog.NONE }
         when (dialog) {
             SettingsDialog.WIDGET_PICKER -> SettingsWidgetPicker({ presets ->
@@ -117,6 +124,15 @@ fun SettingsRoute(
             }, dismiss)
 
             SettingsDialog.NONE -> Unit
+
+            SettingsDialog.PRIVACY -> SettingsDocument(
+                stringResource(R.string.privacy),
+                stringArrayResource(R.array.privacy_policy).toList(),
+                dismiss,
+            )
+
+            SettingsDialog.LICENSES ->
+                SettingsDocument(stringResource(R.string.licenses), licenseParagraphs(), dismiss)
 
             SettingsDialog.EXTEND, SettingsDialog.WARNING -> SettingsPicker(dialog, state, { value ->
                 if (dialog == SettingsDialog.EXTEND) {
@@ -160,7 +176,7 @@ fun SettingsRoute(
             SettingsDialog.SESSIONS -> SettingsExplanation(
                 stringResource(R.string.sessions),
                 stringResource(R.string.sessions_explanation),
-                stringResource(R.string.open_settings),
+                stringResource(R.string.settings_open_settings),
                 {
                     val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                         Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
@@ -182,9 +198,9 @@ fun SettingsRoute(
             SettingsDialog.BATTERY -> {
                 val guide = remember { oemBatteryGuide(Build.MANUFACTURER) }
                 SettingsExplanation(
-                    stringResource(R.string.battery),
+                    stringResource(R.string.settings_battery),
                     stringResource(R.string.battery_explanation) + "\n\n" + stringResource(guide.instructions),
-                    stringResource(R.string.open_settings),
+                    stringResource(R.string.settings_open_settings),
                     {
                         open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                         dismiss()
@@ -201,7 +217,7 @@ fun SettingsRoute(
             SettingsDialog.TILE_HELP, SettingsDialog.WIDGET_HELP -> SettingsExplanation(
                 stringResource(if (dialog == SettingsDialog.TILE_HELP) R.string.tile else R.string.widget),
                 stringResource(if (dialog == SettingsDialog.TILE_HELP) R.string.tile_help else R.string.widget_help),
-                stringResource(R.string.done),
+                stringResource(R.string.settings_done),
                 dismiss,
                 dismiss,
             )

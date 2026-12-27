@@ -9,6 +9,7 @@ import com.sujal.sleeptimer.core.model.CommandResult
 import com.sujal.sleeptimer.core.model.Diagnostics
 import com.sujal.sleeptimer.core.model.EffectGate
 import com.sujal.sleeptimer.core.model.EffectToken
+import com.sujal.sleeptimer.core.model.FadeStatus
 import com.sujal.sleeptimer.core.model.PlaybackController
 import com.sujal.sleeptimer.core.model.SettingsStore
 import com.sujal.sleeptimer.core.model.SnapshotStore
@@ -114,7 +115,6 @@ internal suspend fun EngineRuntime.cancelRecovery(run: TimerRun, currentToken: E
     )
 }
 
-@Suppress("TooGenericExceptionCaught") // A rejected fade must still reach the deadline stop.
 internal suspend fun EngineRuntime.executePipeline(
     initialRun: TimerRun,
     activeSettings: AppSettings,
@@ -136,20 +136,14 @@ internal suspend fun EngineRuntime.executePipeline(
     val fadeStart = initialRun.endElapsed - activeSettings.fadeMillis.coerceAtMost(
         if (initialRun.isTest) TEST_FADE_CAP else initialRun.totalDurationMillis,
     )
+    awaitElapsed(initialRun.endElapsed - TimerLimits.MINUTE, currentToken)
+    // Tells the stop pipeline that something was playing, even if the timer then ends between two songs.
+    playback.observe()
     awaitElapsed(fadeStart, currentToken)
-    if (activeSettings.fadeMillis > 0 && currentToken.isValid()) {
-        try {
-            val current = currentRun(initialRun.id)
-            playback.fade(current, activeSettings, currentToken) { record(initialRun.id, currentToken, it) }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            diagnostics.record("fade skipped safely: ${error.javaClass.simpleName}")
-        }
-    }
+    val fade = fadeBeforeStop(initialRun.id, activeSettings, currentToken)
     awaitElapsed(initialRun.endElapsed, currentToken)
     warningJob?.join()
-    executeStop(initialRun.id, activeSettings, currentToken)
+    executeStop(initialRun.id, activeSettings, currentToken, fade)
 }
 
 internal suspend fun EngineRuntime.deliverWarning(
@@ -165,7 +159,12 @@ internal suspend fun EngineRuntime.deliverWarning(
     currentToken.guarded { feedback.warning(activeSettings.warning) }
 }
 
-internal suspend fun EngineRuntime.executeStop(runId: String, activeSettings: AppSettings, currentToken: EffectToken) {
+internal suspend fun EngineRuntime.executeStop(
+    runId: String,
+    activeSettings: AppSettings,
+    currentToken: EffectToken,
+    fade: FadeStatus?,
+) {
     var deferralLease: WakeLease? = null
     var deferredDeadline: Long? = currentRun(runId).deferredUntilElapsed
     var stopLease: WakeLease? = null
@@ -177,7 +176,7 @@ internal suspend fun EngineRuntime.executeStop(runId: String, activeSettings: Ap
             }
             if (result.status != StopStatus.DEFERRED) {
                 lockAfterStop(runId, activeSettings, currentToken, result)
-                events.send(EngineEvent.Finished(runId, currentToken, result))
+                events.send(EngineEvent.Finished(runId, currentToken, result.copy(fade = fade)))
                 return
             }
             val until = deferredDeadline ?: (clock.elapsedRealtime() + TimerLimits.DEFER_WINDOW)

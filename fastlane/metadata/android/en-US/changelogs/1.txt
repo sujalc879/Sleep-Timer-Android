@@ -1,0 +1,7 @@
+First release.
+
+• Fades out and stops music, podcasts, audiobooks, videos and browser audio
+• Shake to add time, a soft warning before the end and a nightly schedule
+• Quick Settings tile, widgets and shortcuts
+• 10-second test for your player
+• No ads, no tracking, no internet permission

@@ -27,8 +27,8 @@ internal suspend fun EngineRuntime.undoReplacement(command: TimerCommand.UndoRep
     val previous = deactivate()
     val restored = undo.previous.copy(
         id = UUID.randomUUID().toString(),
-        fade = current?.fade,
-        hasWhileInUse = current?.hasWhileInUse == true,
+        fade = current.fade,
+        hasWhileInUse = current.hasWhileInUse,
     )
     alarms.cancel(undo.replacementId, undo.generation)
     replacementUndo = null

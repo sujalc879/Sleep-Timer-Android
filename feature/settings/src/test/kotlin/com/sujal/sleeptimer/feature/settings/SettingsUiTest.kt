@@ -10,9 +10,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -117,6 +120,74 @@ class SettingsUiTest {
         assertThat(shares).isEqualTo(1)
     }
 
+    @Test fun theNightlySwitchTogglesWhileItsRowOpensTheSchedule() {
+        var opened = 0
+        var enabled by mutableStateOf(false)
+        rule.setContent {
+            SleepTimerTheme(dynamicColor = false) {
+                SettingsScreen(
+                    SettingsUiState(AppSettings(nightlyEnabled = enabled)),
+                    settingsActions(nightly = { opened++ }, nightlyEnabled = { enabled = it }),
+                    {},
+                )
+            }
+        }
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Quick Settings tile"))
+        rule.onNodeWithContentDescription("Nightly schedule").assertIsOff().performClick().assertIsOn()
+        assertThat(opened).isEqualTo(0)
+        rule.onNodeWithText("Nightly schedule").performClick()
+        assertThat(opened).isEqualTo(1)
+        assertThat(enabled).isTrue()
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-mdpi")
+    fun aWideWindowCentersTheSettingsColumn() {
+        rule.setContent {
+            SleepTimerTheme(dynamicColor = false) { SettingsScreen(SettingsUiState(), settingsActions(), {}) }
+        }
+        val list = rule.onNode(hasScrollToIndexAction()).fetchSemanticsNode().boundsInWindow
+        assertThat(list.width).isEqualTo(840f)
+        assertThat(list.left).isEqualTo(220f)
+    }
+
+    @Test fun aboutOffersThePrivacyPolicySourceCodeAndLicenses() {
+        val opened = mutableListOf<String>()
+        rule.setContent {
+            SleepTimerTheme(dynamicColor = false) {
+                SettingsScreen(
+                    SettingsUiState(version = "1.0.0"),
+                    settingsActions(
+                        privacy = { opened += "privacy" },
+                        source = { opened += "source" },
+                        licenses = { opened += "licenses" },
+                    ),
+                    {},
+                )
+            }
+        }
+        listOf("Privacy policy", "Source code", "Open-source licenses").forEach { row ->
+            rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(row))
+            rule.onNodeWithText(row).assertIsDisplayed().performClick()
+        }
+        assertThat(opened).containsExactly("privacy", "source", "licenses").inOrder()
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Version"))
+        rule.onNode(hasText("Version") and hasText("1.0.0")).assertIsDisplayed()
+    }
+
+    @Test fun bundledLicensesCoverApacheAndProtocolBuffers() {
+        rule.setContent {
+            SleepTimerTheme(dynamicColor = false) {
+                SettingsDocument("Open-source licenses", licenseParagraphs(), {})
+            }
+        }
+        rule.waitUntil {
+            rule.onAllNodesWithText("Protocol Buffers", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION").assertExists()
+        rule.onNodeWithText("Copyright 2008 Google Inc. All rights reserved.").assertExists()
+    }
+
     @Test fun extensionPickerExposesAllSupportedDurations() {
         var selected = 0
         rule.setContent {
@@ -136,4 +207,25 @@ internal fun settingsActions(
     sessions: () -> Unit = {},
     test: () -> Unit = {},
     diagnostics: () -> Unit = {},
-): SettingsActions = SettingsActions(change, {}, {}, test, {}, {}, {}, {}, {}, sessions, diagnostics)
+    privacy: () -> Unit = {},
+    source: () -> Unit = {},
+    licenses: () -> Unit = {},
+    nightly: () -> Unit = {},
+    nightlyEnabled: (Boolean) -> Unit = {},
+): SettingsActions = SettingsActions(
+    change = change,
+    screenOff = {},
+    nightly = nightly,
+    nightlyEnabled = nightlyEnabled,
+    test = test,
+    tile = {},
+    widget = {},
+    extend = {},
+    warning = {},
+    battery = {},
+    sessions = sessions,
+    diagnostics = diagnostics,
+    privacy = privacy,
+    source = source,
+    licenses = licenses,
+)

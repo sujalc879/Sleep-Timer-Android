@@ -80,8 +80,8 @@ class TimerJourney(private val device: UiDevice, private val target: String) {
     }
 
     fun extendAndReduce() {
-        node(By.text("+ 10 min")).click()
-        node(By.text("− 5 min")).click()
+        node(By.desc("Add 10 minutes")).click()
+        node(By.desc("Remove 5 minutes")).click()
     }
 
     fun dragDial() {

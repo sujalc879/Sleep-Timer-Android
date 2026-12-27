@@ -1,3 +1,6 @@
 <resources>
     <color name="sleeptimer_launch_surface">@color/sleeptimer_surface</color>
+    <!-- App icon from design/04-android-surfaces.png. -->
+    <color name="launcher_icon_background">#574D72</color>
+    <color name="launcher_icon_foreground">#E9DEFF</color>
 </resources>

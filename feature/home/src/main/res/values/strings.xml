@@ -1,8 +1,14 @@
 <resources>
-    <plurals name="spoken_seconds"><item quantity="one">%d second</item><item quantity="other">%d seconds</item></plurals>
+    <string name="announce_running">Timer running. Ends at %1$s</string>
+    <string name="spoken_under_minute">Less than one minute left</string>
     <string name="test_method_session">Stopped using media-session pause.</string>
     <string name="test_method_focus">Stopped using audio focus.</string>
     <string name="test_method_key">Stopped using the media pause command.</string>
+    <string name="test_method_none">It stopped by itself.</string>
+    <string name="test_fade_completed">The volume faded out first.</string>
+    <string name="test_fade_interrupted">The fade-out ended early because the volume or audio output changed.</string>
+    <string name="test_fade_unavailable">The fade-out was skipped because this audio output doesn\'t allow it.</string>
+    <string name="test_local_only">Casting to another device can only be checked with notification access.</string>
     <string name="ready">Ready to stop playback</string>
     <plurals name="needs_fix"><item quantity="one">%d thing to fix</item><item quantity="other">%d things to fix</item></plurals>
     <string name="test">10 s test</string>
@@ -10,9 +16,12 @@
     <string name="nightly">Nightly</string>
     <string name="start">Start</string>
     <string name="stop">Stop</string>
-    <string name="reduce">− 5 min</string>
+    <string name="reduce">− %1$d min</string>
     <string name="extend">+ %1$d min</string>
     <string name="preset">%1$d min</string>
+    <string name="preset_short" translatable="false">%1$d</string>
+    <plurals name="reduce_description"><item quantity="one">Remove %d minute</item><item quantity="other">Remove %d minutes</item></plurals>
+    <plurals name="extend_description"><item quantity="one">Add %d minute</item><item quantity="other">Add %d minutes</item></plurals>
     <string name="ends_at">Ends at %1$s</string>
     <string name="duration_control">Timer duration</string>
     <string name="remaining_control">Time remaining</string>
@@ -49,23 +58,23 @@
     <string name="nightly_access_help">For reliable nightly stops, enable notification access so Sleep timer can pause your media sessions directly.</string>
     <string name="exact_title">Allow alarms and reminders</string>
     <string name="exact_help">Nightly starts need Alarms &amp; reminders access. Timers you start yourself still work without it, using more battery.</string>
-    <string name="readiness_title">Ready to stop playback</string>
     <string name="exact_alarms">Exact alarms</string>
+    <string name="exact_alarms_off">Off. Allow them so your timer can stop on time without extra battery use.</string>
+    <string name="notifications_off">Off. Turn them on to see and control a running timer.</string>
+    <string name="battery_optimized">Optimized. Choose Unrestricted if your phone stops timers early.</string>
+    <string name="notification_access_off">Off. Optional: pauses players directly, including casting.</string>
     <string name="notifications">Notifications</string>
     <string name="battery">Battery optimization</string>
     <string name="notification_access">Notification access</string>
     <string name="last_test">Last test result</string>
     <string name="test_not_run">Not tested yet</string>
     <string name="on">On</string>
-    <string name="off">Off</string>
     <string name="allowed">Allowed</string>
     <string name="unrestricted">Unrestricted</string>
-    <string name="optimized">Optimized</string>
     <string name="test_intro">Start something in your player, then come back — or start the test and switch to your player within 10 s.</string>
     <string name="test_title">10-second playback test</string>
     <string name="test_start">Start test</string>
     <string name="test_stopped">Your player stopped</string>
-    <string name="test_local_stopped">Local playback stopped</string>
     <string name="test_failed">Your player is still playing</string>
     <string name="test_fix">Try notification access and check battery settings. Cast playback cannot always be verified.</string>
     <string name="done">Done</string>

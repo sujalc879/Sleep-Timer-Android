@@ -22,6 +22,7 @@ enum class SleepTimerSymbol(internal val drawable: Int) {
     VOLUME_UP(R.drawable.ic_volume_up),
     PHONE(R.drawable.ic_smartphone),
     ADD(R.drawable.ic_add),
+    REMOVE(R.drawable.ic_remove),
     NOTIFICATIONS(R.drawable.ic_notifications),
     WIDGETS(R.drawable.ic_widgets),
     PALETTE(R.drawable.ic_palette),
@@ -31,13 +32,16 @@ enum class SleepTimerSymbol(internal val drawable: Int) {
     PLAY(R.drawable.ic_play_arrow),
     STOP(R.drawable.ic_stop),
     CLOCK(R.drawable.ic_schedule),
-    MOON(R.drawable.ic_bedtime),
+    MOON(R.drawable.ic_dark_mode),
     CHECK(R.drawable.ic_check_circle),
     WARNING(R.drawable.ic_warning),
     TIMER(R.drawable.ic_timer),
     VIBRATION(R.drawable.ic_vibration),
     MORE(R.drawable.ic_more_horiz),
     SHARE(R.drawable.ic_share),
+    SHIELD(R.drawable.ic_shield),
+    CODE(R.drawable.ic_code),
+    DOCUMENT(R.drawable.ic_description),
 }
 
 private class SymbolVectors {

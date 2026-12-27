@@ -144,7 +144,7 @@ Investigate the measured running/dial frame cost using the retained traces and r
 To install and open the normal app after reconnecting:
 
 ```sh
-cd /Users/sujalsunilchaudhary/coding/projects/sleepTimer
+cd $HOME/coding/projects/sleepTimer
 bash ./scripts/run-phone.sh
 ```
 

@@ -1,5 +1,7 @@
 package com.sujal.sleeptimer.core.timer
 
+import android.content.Intent
+import android.os.Bundle
 import com.sujal.sleeptimer.core.model.StartSource
 import com.sujal.sleeptimer.core.model.TimerLimits
 
@@ -20,6 +22,13 @@ object SurfaceIntents {
     const val WIDGET_LAST = "com.sujal.sleeptimer.action.WIDGET_START_LAST"
     const val WIDGET_PRESET = "com.sujal.sleeptimer.action.WIDGET_PRESET"
     const val MINUTES = "preset_minutes"
+
+    /**
+     * Reopening the app from Recents, or after Android cleared it from memory, delivers the original launch again. An
+     * old widget or shortcut tap must not start another timer.
+     */
+    fun isRepeatedLaunch(intent: Intent, savedState: Bundle?): Boolean =
+        savedState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
 
     @Suppress("MagicNumber") // Fixed product presets and shortcut durations.
     fun parse(action: String?, minutes: Int = -1): SurfaceRequest? = when (action) {

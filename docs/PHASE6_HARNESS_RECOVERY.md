@@ -80,6 +80,6 @@ Investigate the remaining control-phase waits/layout/render work using the retai
 To rebuild/update/open the normal app with authorized USB debugging:
 
 ```bash
-cd /Users/sujalsunilchaudhary/coding/projects/sleepTimer
+cd $HOME/coding/projects/sleepTimer
 bash ./scripts/run-phone.sh
 ```

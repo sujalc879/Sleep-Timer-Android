@@ -70,7 +70,7 @@ Next: harden failed-journey cleanup and inspection ownership, investigate the fi
 With USB debugging authorized, rebuild/update/open the normal app with:
 
 ```bash
-cd /Users/sujalsunilchaudhary/coding/projects/sleepTimer
+cd $HOME/coding/projects/sleepTimer
 bash ./scripts/run-phone.sh
 ```
 

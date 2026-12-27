@@ -31,18 +31,21 @@ class TimerSensorController(
     private var runId: String? = null
     private var extend = 0L
     private var registered = false
+    private var batch = 0
     private var wake: WakeLease? = null
     private var wakeEnd = 0L
 
     fun update(run: TimerRun?, settings: AppSettings) {
         val remaining = (run?.endElapsed ?: 0) - clock.elapsedRealtime()
+        val wakeUp = sensor?.isWakeUpSensor == true
+        val interactive = power?.isInteractive == true
         val monitor = sensor != null && capabilities.foregroundServiceActive && run != null && !run.isTest &&
-            shouldMonitorShake(settings.shakeToExtend, sensor.isWakeUpSensor, power?.isInteractive == true, remaining)
+            shouldMonitorShake(settings.shakeToExtend, wakeUp, interactive, remaining)
         if (runId != run?.id) detector = ShakeDetector()
         runId = run?.id
         extend = settings.extendMillis
         val canMonitor = updateWake(monitor, run?.endElapsed ?: 0, remaining)
-        updateRegistration(canMonitor)
+        updateRegistration(canMonitor, shakeBatchMillis(wakeUp, interactive, remaining))
         capabilities.shakeMonitoringActive = registered
         if (!registered) releaseWake()
     }
@@ -65,16 +68,23 @@ class TimerSensorController(
         return monitor && wake != null
     }
 
-    private fun updateRegistration(monitor: Boolean) {
+    private fun updateRegistration(monitor: Boolean, batchMillis: Int) {
+        if (registered && (!monitor || batchMillis != batch)) {
+            unregister()
+            registered = false
+        }
         if (monitor && !registered) {
+            batch = batchMillis
             try {
-                registered = sensors?.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME) == true
+                registered = sensors?.registerListener(
+                    this,
+                    sensor,
+                    SensorManager.SENSOR_DELAY_GAME,
+                    batchMillis * MICROS_PER_MILLI,
+                ) == true
             } catch (_: RuntimeException) {
                 diagnostics.record("shake-registration-failed")
             }
-        } else if (!monitor && registered) {
-            unregister()
-            registered = false
         }
     }
 
@@ -111,6 +121,7 @@ class TimerSensorController(
 
     private companion object {
         const val NANOS_PER_MILLI = 1_000_000L
+        const val MICROS_PER_MILLI = 1_000
         const val WAKE_GRACE = 120_000L
     }
 }

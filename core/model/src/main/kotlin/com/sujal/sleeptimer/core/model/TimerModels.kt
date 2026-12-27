@@ -58,6 +58,10 @@ enum class AlarmKind { FINAL_WINDOW, BACKUP }
 @Serializable
 data class OutputRoute(val identity: String)
 
+/**
+ * [lastWrittenIndex] was written and read back. [intendedIndex] is saved just before the next write, so after an
+ * interruption the stream can hold either value. Both belong to this fade; any other value is the user's.
+ */
 @Serializable
 data class VolumeRecord(
     val originalIndex: Int,
@@ -67,6 +71,7 @@ data class VolumeRecord(
     val capturedElapsed: Long,
     val expiresElapsed: Long,
     val restoreAllowed: Boolean = true,
+    val intendedIndex: Int? = null,
 )
 
 @Serializable
@@ -89,6 +94,10 @@ enum class StopStatus { STOPPED, NOTHING_PLAYING, FAILED, DEFERRED, INTERRUPTED,
 @Serializable
 enum class StopMethod { NONE, MEDIA_SESSION, AUDIO_FOCUS, MEDIA_KEY }
 
+/** What happened to the fade before a stop. INTERRUPTED covers volume, output and call changes during the fade. */
+@Serializable
+enum class FadeStatus { COMPLETED, INTERRUPTED, UNAVAILABLE, NOT_NEEDED }
+
 @Serializable
 data class StopResult(
     val status: StopStatus,
@@ -98,6 +107,7 @@ data class StopResult(
     val detail: String = "",
     val isTest: Boolean = false,
     val localOnly: Boolean = false,
+    val fade: FadeStatus? = null,
 )
 
 @Serializable
@@ -171,3 +181,7 @@ private val WEEK_DAYS = (1..DAYS_PER_WEEK).toSet()
 
 @Suppress("MagicNumber") // Product's discrete minute choices, expressed directly as a set.
 private val EXTENSION_OPTIONS = setOf(5L, 10L, 15L, 20L, 30L).map { it * TimerLimits.MINUTE }.toSet()
+
+/** Time until "N min left" has to change, or null in the last minute, when it already says less than a minute. */
+fun millisUntilNextMinute(remainingMillis: Long): Long? =
+    if (remainingMillis >= TimerLimits.MINUTE) remainingMillis % TimerLimits.MINUTE + 1 else null

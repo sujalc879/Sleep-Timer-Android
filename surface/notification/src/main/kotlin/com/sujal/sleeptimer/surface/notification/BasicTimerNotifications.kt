@@ -19,7 +19,9 @@ import androidx.core.graphics.drawable.IconCompat
 import com.sujal.sleeptimer.core.model.AppSettings
 import com.sujal.sleeptimer.core.model.Clock
 import com.sujal.sleeptimer.core.model.Diagnostics
+import com.sujal.sleeptimer.core.model.FadeStatus
 import com.sujal.sleeptimer.core.model.SettingsStore
+import com.sujal.sleeptimer.core.model.StopMethod
 import com.sujal.sleeptimer.core.model.StopResult
 import com.sujal.sleeptimer.core.model.StopStatus
 import com.sujal.sleeptimer.core.model.TimerLimits
@@ -123,21 +125,15 @@ class BasicTimerNotifications(
 
     private fun resultNotification(result: StopResult): Notification {
         val title = when (result.status) {
-            StopStatus.STOPPED -> if (result.localOnly) R.string.local_player_stopped else R.string.player_stopped
+            StopStatus.STOPPED -> R.string.player_stopped
             StopStatus.NOTHING_PLAYING -> R.string.nothing_playing
-            StopStatus.INTERRUPTED -> R.string.timer_interrupted
+            StopStatus.INTERRUPTED -> R.string.notification_timer_interrupted
             else -> R.string.player_still_playing
         }
         val text = when (result.status) {
-            StopStatus.STOPPED -> context.getString(
-                R.string.stop_method,
-                result.method.name.lowercase().replace('_', ' '),
-            )
-
+            StopStatus.STOPPED -> stoppedDetails(result).joinToString("\n", transform = context::getString)
             StopStatus.NOTHING_PLAYING -> context.getString(R.string.test_no_playback)
-
             StopStatus.INTERRUPTED -> context.getString(R.string.open_app_to_resume)
-
             else -> context.getString(R.string.stop_failure_help)
         }
         return base(RESULT_CHANNEL)
@@ -148,9 +144,26 @@ class BasicTimerNotifications(
             .build()
     }
 
+    /** One sentence each: how playback stopped, what the fade did, and what could not be checked. */
+    private fun stoppedDetails(result: StopResult): List<Int> = listOfNotNull(
+        when (result.method) {
+            StopMethod.MEDIA_SESSION -> R.string.stopped_by_session
+            StopMethod.AUDIO_FOCUS -> R.string.stopped_by_focus
+            StopMethod.MEDIA_KEY -> R.string.stopped_by_key
+            StopMethod.NONE -> R.string.stopped_by_itself
+        },
+        when (result.fade) {
+            FadeStatus.COMPLETED -> R.string.fade_completed
+            FadeStatus.INTERRUPTED -> R.string.fade_interrupted
+            FadeStatus.UNAVAILABLE -> R.string.fade_unavailable
+            FadeStatus.NOT_NEEDED, null -> null
+        },
+        R.string.local_only.takeIf { result.localOnly },
+    )
+
     override fun interrupted() {
         val notification = base(RESULT_CHANNEL)
-            .setContentTitle(context.getString(R.string.timer_interrupted))
+            .setContentTitle(context.getString(R.string.notification_timer_interrupted))
             .setContentText(context.getString(R.string.open_app_to_resume))
             .setAutoCancel(true)
             .build()
@@ -173,10 +186,10 @@ class BasicTimerNotifications(
             TimerPhase.DEFERRED -> context.getString(R.string.waiting_for_call)
 
             TimerPhase.STOPPING -> context.getString(
-                if (state.snapshot.isCancelling) R.string.canceling_timer else R.string.stopping_playback,
+                if (state.snapshot.isCancelling) R.string.notification_canceling_timer else R.string.stopping_playback,
             )
 
-            else -> context.getString(R.string.ends_at, end)
+            else -> context.getString(R.string.notification_ends_at, end)
         }
         val minutes = (remaining / TimerLimits.MINUTE).toInt()
         val text = state.degradedReason?.let { context.getString(R.string.timer_needs_attention) }

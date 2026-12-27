@@ -14,9 +14,9 @@ val signingConfigured = signingInputs.values.any { it != null }
 require(!signingConfigured || signingInputs.values.all { !it.isNullOrBlank() }) {
     "Release signing requires SLEEP_TIMER_STORE_FILE, SLEEP_TIMER_STORE_PASSWORD, SLEEP_TIMER_KEY_ALIAS and SLEEP_TIMER_KEY_PASSWORD together."
 }
-val candidateVersionCode = providers.gradleProperty("sleepTimer.versionCode").orElse("1").get().toIntOrNull()
+val candidateVersionCode = providers.gradleProperty("sleepTimer.versionCode").get().toIntOrNull()
 require(candidateVersionCode != null && candidateVersionCode in 1..2_100_000_000) { "Invalid sleepTimer.versionCode" }
-val candidateVersionName = providers.gradleProperty("sleepTimer.versionName").orElse("0.1.0").get()
+val candidateVersionName = providers.gradleProperty("sleepTimer.versionName").get()
 require(candidateVersionName.matches(Regex("[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?"))) {
     "sleepTimer.versionName must use major.minor.patch with an optional prerelease suffix."
 }

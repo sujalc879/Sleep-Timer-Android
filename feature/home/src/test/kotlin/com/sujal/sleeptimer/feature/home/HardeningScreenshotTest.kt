@@ -101,7 +101,8 @@ class HardeningScreenshotTest {
                 }
             }
         }
-        rule.mainClock.advanceTimeBy(32)
+        // Long enough for the wave of the running ring to settle at its final height.
+        rule.mainClock.advanceTimeBy(2_000)
         val text = rule.onNodeWithText(
             CountdownFormatter(Locale.getDefault()).format(state.displayMillis),
             useUnmergedTree = true,

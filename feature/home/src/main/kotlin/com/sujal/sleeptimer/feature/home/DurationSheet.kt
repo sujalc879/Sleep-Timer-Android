@@ -26,6 +26,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -47,10 +49,15 @@ internal fun DurationSheet(duration: Long, onDismiss: () -> Unit, onStart: (Long
         ),
     ) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Text(stringResource(R.string.custom_title), style = MaterialTheme.typography.headlineSmall)
+            Text(
+                stringResource(R.string.custom_title),
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.headlineSmall,
+            )
             val selected = customDuration(hours, minutes)
             DurationInputs(hours, minutes, { hours = it }, { minutes = it }) { selected?.let(onStart) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
