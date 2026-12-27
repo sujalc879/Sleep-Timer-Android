@@ -38,6 +38,21 @@ The same on an **Android 15** emulator with the optimized release build (an imag
 
 Forced deep sleep could not be tested: that image has it turned off. The debug build is too slow to start there.
 
+### Automated device tests
+
+`./gradlew :devicetest:connectedBenchmarkReleaseAndroidTest` runs these against the optimized app ([how to prepare](../CONTRIBUTING.md#test-on-a-phone-or-emulator)). Results on emulators without hardware acceleration, December 26–27:
+
+| Test | Android 15 | Android 17 |
+|---|---|---|
+| An ordinary player fades out, stops, and gets its volume back | Passed | No result yet |
+| A player that ignores audio focus is paused with the media key | Passed | No result yet |
+| A muted player is stopped, too | Passed | No result yet |
+| With the screen off, the player stops on time and cannot resume by itself | Passed | No result yet |
+| The timer survives the death of its process | Passed | No result yet |
+| Stopping the timer during the fade keeps the music and its volume | Passed | No result yet |
+| The nightly timer starts while the app is closed | Passed: started at the exact minute | No result yet |
+| The nightly timer then stops the player | No result yet | No result yet |
+
 Use one result row per case/player/route/configuration:
 
 | Date / commit | Case / configuration | Expected / observed | Result | Diagnostics / notes |
