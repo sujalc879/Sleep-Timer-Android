@@ -65,6 +65,8 @@ data class PlaybackObservation(
     val interruption: Interruption = Interruption.NONE,
     val volume: VolumeState? = null,
     val remoteObservable: Boolean = true,
+    /** A media player is running on this phone. It can be silent for a moment, for example while a stream loads. */
+    val playerListed: Boolean = false,
 ) {
     val playing: Boolean get() = localPlaying || remotePlaying
     val mustDefer: Boolean get() = interruption == Interruption.CALL || interruption == Interruption.ALARM

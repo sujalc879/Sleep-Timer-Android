@@ -159,6 +159,22 @@ class VolumeFaderTest {
         assertThat(fixture.backend.writes).isEmpty()
     }
 
+    /** The sound of a loading stream can come back at any moment, so the volume waits longer (D101). */
+    @Test
+    fun theVolumeComesBackLaterWhileASilentPlayerIsStillRunning() = runTest {
+        val fixture = PlaybackFixture(testScheduler)
+        val record = fixture.record()
+        fixture.backend.volumeIndex = record.lastWrittenIndex
+        fixture.backend.listed = true
+        fixture.backend.keyAction = { it.playing = false }
+
+        fixture.coordinator.stop(fixture.run(fade = record), AppSettings(), fixture.token) {}
+
+        val restored = fixture.backend.writes.single()
+        assertThat(restored.index).isEqualTo(record.originalIndex)
+        assertThat(restored.elapsed - PlaybackFixture.BASE_ELAPSED).isAtLeast(LISTED_SETTLE_MILLIS)
+    }
+
     @Test
     fun automaticRestoreRequiresSilenceAndSettlingAndNeverWritesWhilePlaying() = runTest {
         val fixture = PlaybackFixture(testScheduler)
@@ -264,6 +280,7 @@ class VolumeFaderTest {
     private companion object {
         const val FADE_DURATION = 5 * TimerLimits.SECOND
         const val SETTLE_MILLIS = 2_500L
+        const val LISTED_SETTLE_MILLIS = 10_000L
         val descendingOrder = Comparator<Int> { first, second -> second.compareTo(first) }
     }
 }

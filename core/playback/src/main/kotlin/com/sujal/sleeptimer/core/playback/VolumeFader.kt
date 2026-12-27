@@ -120,7 +120,6 @@ internal class VolumeFader(
     suspend fun restoreWhenQuiet(record: VolumeRecord, token: EffectToken): Boolean {
         if (!validRecord(record)) return false
         var quietSince: Long? = null
-        val settlingMillis = QUIET_CONFIRMATION + PLAYER_SETTLING
         while (token.isValid() && clock.elapsedRealtime() < record.expiresElapsed) {
             currentCoroutineContext().ensureActive()
             val observation = backend.observe()
@@ -133,7 +132,9 @@ internal class VolumeFader(
             } else {
                 val now = clock.elapsedRealtime()
                 if (quietSince == null) quietSince = now
-                if (now - quietSince >= settlingMillis) {
+                // A player that is still running may only be loading, so its silence has to last longer (D101).
+                val settling = if (observation.playerListed) LISTED_CONFIRMATION else QUIET_CONFIRMATION
+                if (now - quietSince >= settling + PLAYER_SETTLING) {
                     val restored = writeChecked(record, record.originalIndex, token, allowPlaying = false)
                     diagnostics.record(if (restored) "volume_restored_safely" else "restore_rejected")
                     return restored
@@ -243,6 +244,7 @@ internal class VolumeFader(
         const val RAMP_INTERVAL = 50L
         const val TEST_FADE_CAP = 5 * TimerLimits.SECOND
         const val QUIET_CONFIRMATION = TimerLimits.SECOND
+        const val LISTED_CONFIRMATION = 10 * TimerLimits.SECOND
         const val PLAYER_SETTLING = 1_500L
         const val CANCELLATION_RAMP = TimerLimits.SECOND
     }

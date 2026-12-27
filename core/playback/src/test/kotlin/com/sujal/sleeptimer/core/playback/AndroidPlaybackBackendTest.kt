@@ -108,6 +108,19 @@ class AndroidPlaybackBackendTest {
     }
 
     @Test
+    fun aSilentPlayerThatIsStillRunningIsReported() {
+        shadowAudio.setIsMusicActive(false)
+        shadowAudio.setActivePlaybackConfigurationsFor(listOf(AndroidFocusOwner.MEDIA_ATTRIBUTES))
+        assertThat(backend.observe().localPlaying).isFalse()
+        assertThat(backend.observe().playerListed).isTrue()
+
+        shadowAudio.setActivePlaybackConfigurationsFor(
+            listOf(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build()),
+        )
+        assertThat(backend.observe().playerListed).isFalse()
+    }
+
+    @Test
     fun aPlayerWithoutAudioAttributesIsOrdinaryMedia() {
         capabilities.foregroundServiceActive = true
         shadowAudio.setIsMusicActive(true)

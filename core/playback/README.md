@@ -20,6 +20,10 @@ The fade is skipped when the volume is fixed or already at its lowest, during ca
 
 Nothing sounds between two songs, during "Up next", or just after a call. If something played within the last 90 seconds, or a call had delayed the stop, the pipeline waits up to 15 seconds for the next song and stops it (D096). A fade that would start in such a gap starts with the next song.
 
+## Silent, but still running
+
+A stream that is loading makes no sound for a while, and then goes on. After media sessions and audio focus, the pipeline therefore accepts silence only when Android lists no running media player. Otherwise it sends the pause key. The volume waits for 11.5 seconds of silence instead of 2.5 while such a player is listed (D101).
+
 ## Execution guarantees and boundaries
 
 - Mutations run within the engine's effect gate; invalidating a generation prevents subsequent stale writes.

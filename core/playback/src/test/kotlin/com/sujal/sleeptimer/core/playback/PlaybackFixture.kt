@@ -68,6 +68,9 @@ internal class PlaybackFixture(val scheduler: TestCoroutineScheduler) {
 internal class FakePlaybackBackend(private val clock: Clock) : PlaybackBackend {
     var playing = true
     var remotePlaying = false
+
+    /** Android still lists the player as running, although it makes no sound at the moment. */
+    var listed = false
     var remoteObservable = true
     var interruption = Interruption.NONE
     var volumeIndex = PlaybackFixture.ORIGINAL_VOLUME
@@ -105,6 +108,7 @@ internal class FakePlaybackBackend(private val clock: Clock) : PlaybackBackend {
             interruption = interruption,
             volume = VolumeState(volumeIndex, PlaybackFixture.MINIMUM_VOLUME, MAXIMUM_VOLUME, fixed, route),
             remoteObservable = remoteObservable,
+            playerListed = listed,
         )
     }
 

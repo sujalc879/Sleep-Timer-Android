@@ -26,7 +26,7 @@ internal class PlaybackStopper(
         val initial = awaitNextTrack(run, token, probe)
         if (!token.isValid()) return result(StopStatus.CANCELLED)
         if (initial.mustDefer) return result(StopStatus.DEFERRED, detail = "Call or alarm in progress")
-        if (probe.inactive(initial)) {
+        if (probe.ended(initial)) {
             val detail = if (initial.remoteObservable) {
                 "Nothing playing"
             } else {
@@ -54,8 +54,8 @@ internal class PlaybackStopper(
         val asleep = !backend.isInteractive()
         val started = clock.elapsedRealtime()
         var observation = probe.read()
-        if (!expected || !probe.inactive(observation)) return observation
-        while (probe.inactive(observation) && !observation.mustDefer && clock.elapsedRealtime() - started < TRACK_GAP) {
+        if (!expected || !probe.ended(observation)) return observation
+        while (probe.ended(observation) && !observation.mustDefer && clock.elapsedRealtime() - started < TRACK_GAP) {
             if (!token.isValid() || (asleep && backend.isInteractive())) break
             delay(POLL_INTERVAL)
             observation = probe.read()
@@ -82,11 +82,11 @@ internal class PlaybackStopper(
     private suspend fun tryFocus(run: TimerRun, token: EffectToken, probe: Probe, attempt: Attempt): StopResult? {
         val beforeFocus = probe.read()
         if (beforeFocus.mustDefer) return result(StopStatus.DEFERRED, attempt)
-        if (probe.inactive(beforeFocus)) return result(StopStatus.STOPPED, attempt)
+        if (probe.ended(beforeFocus)) return result(StopStatus.STOPPED, attempt)
         if (canRequestFocus(beforeFocus, run)) {
             val focus = token.guarded {
                 val current = probe.read()
-                if (canRequestFocus(current, run) && !probe.inactive(current)) {
+                if (canRequestFocus(current, run) && !probe.ended(current)) {
                     backend.requestFocus(run.id)
                 } else {
                     FocusResult.FAILED
@@ -102,7 +102,7 @@ internal class PlaybackStopper(
     }
 
     private fun canRequestFocus(observation: PlaybackObservation, run: TimerRun): Boolean {
-        val observable = observation.localPlaying || observation.remoteObservable
+        val observable = observation.localPlaying || observation.playerListed || observation.remoteObservable
         return observation.interruption == Interruption.NONE && observable && backend.canControlAudio(run)
     }
 
@@ -111,24 +111,36 @@ internal class PlaybackStopper(
             val beforeKey = probe.read()
             if (!token.isValid()) return result(StopStatus.CANCELLED)
             if (beforeKey.mustDefer) return result(StopStatus.DEFERRED, attempt)
-            if (probe.inactive(beforeKey)) return result(StopStatus.STOPPED, attempt)
+            if (probe.ended(beforeKey)) return result(StopStatus.STOPPED, attempt)
             token.guarded { if (!probe.read().mustDefer) backend.dispatchPause() }
             attempt.method = StopMethod.MEDIA_KEY
-            verificationResult(waitForInactive(token, probe), attempt)?.let { return it }
+            verificationResult(waitForInactive(token, probe, lastStep = true), attempt)?.let { return it }
         }
         return result(StopStatus.FAILED, attempt, "Playback could not be confirmed stopped")
     }
 
-    private suspend fun waitForInactive(token: EffectToken, probe: Probe, focusOwner: String? = null): Verification {
+    /**
+     * Silence alone does not prove that a player obeyed: a loading stream is silent too, and goes on by itself. While
+     * Android still lists a running player, the next step is tried. After the [lastStep], silence has to be enough,
+     * because some apps keep an empty audio track running (D101).
+     */
+    private suspend fun waitForInactive(
+        token: EffectToken,
+        probe: Probe,
+        focusOwner: String? = null,
+        lastStep: Boolean = false,
+    ): Verification {
         val deadline = clock.elapsedRealtime() + VERIFICATION_WINDOW
         while (token.isValid()) {
             currentCoroutineContext().ensureActive()
             val observation = probe.read()
             if (observation.mustDefer) return Verification.DEFERRED
-            if (probe.inactive(observation)) return Verification.INACTIVE
+            if (probe.ended(observation)) return Verification.INACTIVE
             if (focusOwner != null && backend.focusResult(focusOwner) == FocusResult.FAILED) return Verification.ACTIVE
             val remaining = deadline - clock.elapsedRealtime()
-            if (remaining <= 0) return Verification.ACTIVE
+            if (remaining <= 0) {
+                return if (lastStep && probe.silent(observation)) Verification.INACTIVE else Verification.ACTIVE
+            }
             delay(minOf(POLL_INTERVAL, remaining))
         }
         return Verification.CANCELLED
@@ -140,14 +152,14 @@ internal class PlaybackStopper(
             currentCoroutineContext().ensureActive()
             val observation = probe.read()
             if (observation.mustDefer) return result(StopStatus.DEFERRED, attempt)
-            if (!probe.inactive(observation)) {
+            if (!probe.silent(observation)) {
                 token.guarded {
                     if (!backend.isInteractive() && !probe.read().mustDefer) backend.pauseSessions()
                 }
                 token.guarded {
                     val current = probe.read()
                     if (!backend.isInteractive() && !current.mustDefer &&
-                        !probe.inactive(current)
+                        !probe.silent(current)
                     ) {
                         backend.dispatchPause()
                     }
@@ -158,7 +170,7 @@ internal class PlaybackStopper(
         if (!token.isValid()) return result(StopStatus.CANCELLED)
         val final = probe.read()
         if (final.mustDefer) return result(StopStatus.DEFERRED, attempt)
-        return if (probe.inactive(final)) {
+        return if (probe.silent(final)) {
             stopped
         } else {
             result(StopStatus.FAILED, attempt, "Playback resumed or remote state became unavailable")
@@ -190,8 +202,11 @@ internal class PlaybackStopper(
 
         fun read(): PlaybackObservation = backend.observe().also { observedRemote = observedRemote || it.remotePlaying }
 
-        fun inactive(observation: PlaybackObservation): Boolean =
+        fun silent(observation: PlaybackObservation): Boolean =
             !observation.playing && (!observedRemote || observation.remoteObservable)
+
+        /** Silent, and no player is left that could go on by itself. */
+        fun ended(observation: PlaybackObservation): Boolean = silent(observation) && !observation.playerListed
     }
 
     private enum class Verification { INACTIVE, ACTIVE, DEFERRED, CANCELLED }

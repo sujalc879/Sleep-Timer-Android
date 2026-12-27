@@ -695,3 +695,16 @@ Home and Settings were rendered at the scale of the pictures in `/design`, place
 - **Wide windows:** the dial and its controls stay together in the middle, at most 960 dp wide, instead of spreading over a tablet.
 
 Where the brief gives a number, the number wins over the picture. The differences that remain are listed in [PROGRESS](PROGRESS.md#differences-from-the-design).
+
+## D101 — A silent player is not always a stopped player
+
+A device test on Android 17 found this. The player ignored the audio focus request, and at that moment Android had no audio data for it. `AudioManager.isMusicActive` said "no" for a few seconds, although the player was still running. The app reported "stopped using audio focus", gave the focus back and restored the volume. The music would have gone on.
+
+On a phone, a stream that is loading looks the same. `getActivePlaybackConfigurations` still lists such a player, and the brief names both sources. They now work together:
+
+- After media sessions and audio focus, silence counts only when no running media player is listed. Otherwise the pause key follows.
+- After the pause key, silence is enough. Some apps keep an empty audio track running after a pause, and they must not be reported as a failure.
+- A player that is loading when the timer ends is stopped, instead of being treated as "nothing playing".
+- While a silent player is listed, the volume comes back after 11.5 seconds of silence instead of 2.5.
+
+For a player that obeys, nothing changes, because Android removes it from the list as soon as it pauses.

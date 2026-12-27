@@ -24,7 +24,7 @@ Every feature in the [brief](../AGENTS.md) is implemented, and the release versi
 | The signing steps of the [Google Play guide](PLAY_STORE_GUIDE.md) | Work, proven on December 26 with a temporary key that was deleted afterwards. The real upload key is still to be made (P5) |
 | Audit of the finished app | Passed: permissions, no debug code, 16 KB alignment, constructors that libraries need |
 
-On emulators: Android 8.0 with fade and stop, extend and stop during a fade, a player that ignores audio focus, a gap between two songs, a killed process with the screen off, an app update during a timer, screen locking, cold starts from the launcher and shortcuts, and the notification. The optimized release build passed its own 10-second test there, with both widgets and the tile. On an Android 15 emulator, the optimized build passed the same test and a 1-minute timer with the screen off and Android's default permissions. Details are in the [manual test plan](MANUAL_TEST_PLAN.md#emulator-evidence-december-2526). The automated [device tests](MANUAL_TEST_PLAN.md#automated-device-tests) passed on Android 15; their Android 17 results are still open. An emulator is not evidence for real players, Bluetooth, battery managers or performance.
+On emulators: Android 8.0 with fade and stop, extend and stop during a fade, a player that ignores audio focus, a gap between two songs, a killed process with the screen off, an app update during a timer, screen locking, cold starts from the launcher and shortcuts, and the notification. The optimized release build passed its own 10-second test there, with both widgets and the tile. On an Android 15 emulator, the optimized build passed the same test and a 1-minute timer with the screen off and Android's default permissions. Details are in the [manual test plan](MANUAL_TEST_PLAN.md#emulator-evidence-december-2526). The automated [device tests](MANUAL_TEST_PLAN.md#automated-device-tests) passed on Android 15. On Android 17 they found one more bug ([D101](DECISIONS.md#d101--a-silent-player-is-not-always-a-stopped-player)). An emulator is not evidence for real players, Bluetooth, battery managers or performance.
 
 ## What changed on December 25 and 26
 
@@ -36,6 +36,7 @@ Problems that would have reached users, all fixed with a test:
 - Slow, strong shakes were not recognized ([D086](DECISIONS.md#d086--count-a-shake-by-pushes-at-any-sensor-rate)).
 - Reopening the app from Recents could start a new timer ([D092](DECISIONS.md#d092--an-old-launch-never-starts-a-timer)).
 - On new Android versions, a complete fade would have disabled the app's most widely supported way to stop a player ([D098](DECISIONS.md#d098--muted-players-are-missing-from-androids-list)).
+- A player that ignored the timer while its stream was loading was reported as stopped, and could play on ([D101](DECISIONS.md#d101--a-silent-player-is-not-always-a-stopped-player)).
 - Both widgets stayed empty in the optimized release build ([D097](DECISIONS.md#d097--keep-constructors-that-old-libraries-create-by-reflection)).
 - Settings showed "+ %1$d min" instead of "Extend by", and three more wrong texts ([D089](DECISIONS.md#d089--resource-names-are-unique-across-modules)).
 - The Start button was off screen on small phones, one repeat day was cut off in the Nightly sheet, and the one-minute warning stayed silent when *Vibrate on tap* was off.

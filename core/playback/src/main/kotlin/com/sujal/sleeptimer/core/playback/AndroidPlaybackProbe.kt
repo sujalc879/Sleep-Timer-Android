@@ -29,12 +29,14 @@ internal class AndroidPlaybackProbe(
         )
         return try {
             val playing = manager.isMusicActive
+            val usages = manager.activePlaybackConfigurations.map { it.audioAttributes.usage }
             PlaybackObservation(
                 localPlaying = playing,
                 remotePlaying = sessionState.remotePlaying,
-                interruption = interruption(manager, playing),
+                interruption = interruption(manager, playing, usages),
                 volume = volume(manager),
                 remoteObservable = sessionState.observable,
+                playerListed = usages.any { it in MEDIA_USAGES },
             )
         } catch (error: RuntimeException) {
             diagnostics.record("playback_probe_unavailable_${error.javaClass.simpleName}")
@@ -47,9 +49,8 @@ internal class AndroidPlaybackProbe(
         }
     }
 
-    private fun interruption(manager: AudioManager, musicPlaying: Boolean): Interruption {
+    private fun interruption(manager: AudioManager, musicPlaying: Boolean, usages: List<Int>): Interruption {
         if (manager.mode in CALL_MODES) return Interruption.CALL
-        val usages = manager.activePlaybackConfigurations.map { it.audioAttributes.usage }
         return when {
             usages.any { it in ALARM_USAGES } -> Interruption.ALARM
 
@@ -116,6 +117,10 @@ internal class AndroidPlaybackProbe(
         const val MAXIMUM_IDENTITY_LENGTH = 400
         val CALL_MODES =
             setOf(AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION, AudioManager.MODE_RINGTONE)
+
+        /** A plain MediaPlayer reports USAGE_UNKNOWN (D079). */
+        val MEDIA_USAGES =
+            setOf(AudioAttributes.USAGE_MEDIA, AudioAttributes.USAGE_GAME, AudioAttributes.USAGE_UNKNOWN)
         val ALARM_USAGES = setOf(AudioAttributes.USAGE_ALARM, AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
         val CALL_USAGES =
             setOf(AudioAttributes.USAGE_VOICE_COMMUNICATION, AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING)

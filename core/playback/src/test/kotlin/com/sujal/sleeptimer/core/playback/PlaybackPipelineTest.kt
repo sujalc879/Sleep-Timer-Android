@@ -26,6 +26,57 @@ class PlaybackPipelineTest {
         assertThat(fixture.backend.keyCalls).isEqualTo(0)
     }
 
+    /** A stream that loads makes no sound for a while. Without the pause key it would go on after the "stop" (D101). */
+    @Test
+    fun aPlayerThatFallsSilentWithoutPausingStillGetsThePauseKey() = runTest {
+        val fixture = PlaybackFixture(testScheduler)
+        fixture.backend.focusAction = {
+            it.playing = false
+            it.listed = true
+            FocusResult.GRANTED
+        }
+        fixture.backend.keyAction = { it.listed = false }
+
+        val result = fixture.coordinator.stop(fixture.run(), AppSettings(), fixture.token) {}
+
+        assertThat(result.status).isEqualTo(StopStatus.STOPPED)
+        assertThat(result.method).isEqualTo(StopMethod.MEDIA_KEY)
+        assertThat(fixture.backend.keyCalls).isEqualTo(1)
+    }
+
+    @Test
+    fun aPlayerThatIsLoadingWhenTheTimerEndsIsStopped() = runTest {
+        val fixture = PlaybackFixture(testScheduler)
+        fixture.backend.playing = false
+        fixture.backend.listed = true
+        fixture.backend.focusAction = {
+            it.listed = false
+            FocusResult.GRANTED
+        }
+
+        val result = fixture.coordinator.stop(fixture.run(), AppSettings(), fixture.token) {}
+
+        assertThat(result.status).isEqualTo(StopStatus.STOPPED)
+        assertThat(result.method).isEqualTo(StopMethod.AUDIO_FOCUS)
+        assertThat(fixture.backend.keyCalls).isEqualTo(0)
+    }
+
+    /** Some apps keep an empty audio track running after a pause. That must not be reported as a failure. */
+    @Test
+    fun aSilentPlayerThatStaysListedCountsAsStoppedAfterThePauseKey() = runTest {
+        val fixture = PlaybackFixture(testScheduler)
+        fixture.backend.listed = true
+        fixture.backend.focusAction = {
+            it.playing = false
+            FocusResult.GRANTED
+        }
+
+        val result = fixture.coordinator.stop(fixture.run(), AppSettings(), fixture.token) {}
+
+        assertThat(result.status).isEqualTo(StopStatus.STOPPED)
+        assertThat(fixture.backend.keyCalls).isEqualTo(1)
+    }
+
     @Test
     fun aTimerThatEndsBetweenTwoSongsStopsTheNextOne() = runTest {
         val fixture = PlaybackFixture(testScheduler)
