@@ -45,7 +45,7 @@ Forced deep sleep could not be tested: that image has it turned off. The debug b
 | Test | Android 15 | Android 17 |
 |---|---|---|
 | An ordinary player fades out, stops, and gets its volume back | Passed | Passed |
-| A player that ignores audio focus is paused with the media key | Passed | Found a bug: a silent moment was taken for a stop ([D101](DECISIONS.md#d101--a-silent-player-is-not-always-a-stopped-player)). Fixed; the repeat on the device is still open |
+| A player that ignores audio focus is paused with the media key | Passed | Found a bug: a silent moment was taken for a stop ([D101](DECISIONS.md#d101--a-silent-player-is-not-always-a-stopped-player)). Fixed, and passed when repeated |
 | A muted player is stopped, too | Passed | Passed |
 | With the screen off, the player stops on time and cannot resume by itself | Passed | Passed |
 | The timer survives the death of its process | Passed | Passed |

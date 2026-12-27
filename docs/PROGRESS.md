@@ -17,14 +17,14 @@ Every feature in the [brief](../AGENTS.md) is implemented, and the release versi
 
 | Check | Result |
 |---|---|
-| Unit and Android host tests | 310 passed, none failed or skipped |
+| Unit and Android host tests | 316 passed, none failed or skipped |
 | Android Lint (debug and release), detekt, ktlint | Passed |
 | Image comparisons of the screens and the store listing | Passed |
 | Optimized release build (R8), APK and App Bundle | Built. APK 3.2 MB, bundle 6.8 MB |
 | The signing steps of the [Google Play guide](PLAY_STORE_GUIDE.md) | Work, proven on December 26 with a temporary key that was deleted afterwards. The real upload key is still to be made (P5) |
 | Audit of the finished app | Passed: permissions, no debug code, 16 KB alignment, constructors that libraries need |
 
-On emulators: Android 8.0 with fade and stop, extend and stop during a fade, a player that ignores audio focus, a gap between two songs, a killed process with the screen off, an app update during a timer, screen locking, cold starts from the launcher and shortcuts, and the notification. The optimized release build passed its own 10-second test there, with both widgets and the tile. On an Android 15 emulator, the optimized build passed the same test and a 1-minute timer with the screen off and Android's default permissions. Details are in the [manual test plan](MANUAL_TEST_PLAN.md#emulator-evidence-december-2526). The automated [device tests](MANUAL_TEST_PLAN.md#automated-device-tests) passed on Android 15. On Android 17 they found one more bug ([D101](DECISIONS.md#d101--a-silent-player-is-not-always-a-stopped-player)). An emulator is not evidence for real players, Bluetooth, battery managers or performance.
+On emulators: Android 8.0 with fade and stop, extend and stop during a fade, a player that ignores audio focus, a gap between two songs, a killed process with the screen off, an app update during a timer, screen locking, cold starts from the launcher and shortcuts, and the notification. The optimized release build passed its own 10-second test there, with both widgets and the tile. On an Android 15 emulator, the optimized build passed the same test and a 1-minute timer with the screen off and Android's default permissions. Details are in the [manual test plan](MANUAL_TEST_PLAN.md#emulator-evidence-december-2526). The automated [device tests](MANUAL_TEST_PLAN.md#automated-device-tests) passed on Android 15. On Android 17 they found one more bug ([D101](DECISIONS.md#d101--a-silent-player-is-not-always-a-stopped-player)); it is fixed, and all seven tests have passed there, five of them before that fix. An emulator is not evidence for real players, Bluetooth, battery managers or performance.
 
 ## What changed on December 25 and 26
 
